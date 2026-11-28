@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.base.json",
+  "include": ["shells/**/*.ts", "shells/**/*.tsx", "npms/**/*.ts", "npms/**/*.tsx", "shared/**/*.ts", "shared/**/*.tsx", "tests/**/*.ts"]
+}

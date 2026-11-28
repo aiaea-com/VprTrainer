@@ -1,0 +1,12 @@
+{
+  "name": "@vprtrainer/word-selection",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./model": "./src/model.ts" },
+  "peerDependencies": { "react": "^19.3.1" },
+  "dependencies": {
+    "@vprtrainer/task-contracts": "workspace:*",
+    "@vprtrainer/text-source": "workspace:*"
+  }
+}

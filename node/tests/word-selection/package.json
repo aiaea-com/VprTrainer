@@ -1,0 +1,12 @@
+{
+  "name": "@vprtrainer/word-selection-tests",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test src/*.test.ts" },
+  "dependencies": {
+    "@vprtrainer/task-contracts": "workspace:*",
+    "@vprtrainer/text-source": "workspace:*",
+    "@vprtrainer/word-selection": "workspace:*"
+  }
+}

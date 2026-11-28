@@ -1,0 +1,19 @@
+{
+  "name": "@vprtrainer/workspace",
+  "private": true,
+  "packageManager": "pnpm@12.23.0",
+  "engines": { "node": "26.13.1", "pnpm": "12.23.0" },
+  "scripts": {
+    "dev": "pnpm --filter @vprtrainer/main dev",
+    "typecheck": "tsc -p tsconfig.check.json",
+    "test": "pnpm --filter @vprtrainer/word-selection-tests test",
+    "test:e2e": "pnpm --filter @vprtrainer/main-e2e test",
+    "build": "pnpm typecheck && pnpm --filter @vprtrainer/main build"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0"
+  }
+}

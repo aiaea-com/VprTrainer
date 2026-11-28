@@ -1,0 +1,15 @@
+@import "tailwindcss";
+@source "../../../../npms/word-selection/src";
+@source "../../../../shared/ui/src";
+
+body { margin: 0; background: #f1f5f9; color: #0f172a; font-family: system-ui, sans-serif; }
+button, select { font: inherit; }
+button, select { border: 1px solid #64748b; border-radius: .4rem; padding: .3rem .6rem; margin: .25rem; background: white; }
+button:disabled { opacity: .4; }
+button:focus-visible, select:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+.source-text { margin: 1.5rem 0; font-size: 1.25rem; line-height: 2.5; }
+.word-token { cursor: grab; padding: .1rem .25rem; margin: 0; border-style: dashed; background: #eff6ff; }
+.drop-workspace { border: 2px dashed #2563eb; border-radius: .75rem; padding: 1.5rem; min-height: 10rem; }
+.drop-workspace h3 { font-weight: bold; }
+.drop-workspace li { display: flex; align-items: center; gap: .5rem; }
+.drop-workspace li span { min-width: 8rem; }

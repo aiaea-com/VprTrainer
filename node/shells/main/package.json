@@ -1,0 +1,17 @@
+{
+  "name": "@vprtrainer/main",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "vite --host 127.0.0.1", "build": "vite build" },
+  "dependencies": {
+    "@vprtrainer/task-contracts": "workspace:*",
+    "@vprtrainer/word-selection": "workspace:*",
+    "@vprtrainer/ui": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "mobx": "7.1.8",
+    "mobx-react-lite": "5.1.4"
+  },
+  "devDependencies": { "vite": "8.4.0", "tailwindcss": "4.3.5", "@tailwindcss/vite": "4.3.5" }
+}
