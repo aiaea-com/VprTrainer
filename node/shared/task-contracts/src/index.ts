@@ -1,4 +1,5 @@
 export const TASK_HOST_VERSION = 1 as const;
+export * from './test.ts';
 export const WORD_MIME = 'application/x-vprtrainer-word+json';
 
 export interface TextSource {

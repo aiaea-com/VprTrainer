@@ -1,0 +1,14 @@
+{
+  "name": "@vprtrainer/task-editors",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.tsx" },
+  "peerDependencies": { "react": "^19.3.1" },
+  "dependencies": {
+    "@vprtrainer/task-contracts": "workspace:*",
+    "@vprtrainer/text-source": "workspace:*",
+    "@vprtrainer/ui": "workspace:*",
+    "@vprtrainer/word-selection": "workspace:*"
+  }
+}

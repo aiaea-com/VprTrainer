@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "pnpm --filter @vprtrainer/main dev",
     "typecheck": "tsc -p tsconfig.check.json",
-    "test": "pnpm --filter @vprtrainer/word-selection-tests test",
+    "test": "pnpm --filter @vprtrainer/word-selection-tests test && pnpm --filter @vprtrainer/main-tests test",
     "test:e2e": "pnpm --filter @vprtrainer/main-e2e test",
     "build": "pnpm typecheck && pnpm --filter @vprtrainer/main build"
   },

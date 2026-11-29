@@ -1,4 +1,6 @@
 import { defineConfig } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
 
-export default defineConfig({ plugins: [tailwindcss()], server: { strictPort: true } });
+export default defineConfig({ plugins: [tailwindcss()], server: {
+  strictPort: true, proxy: { '/api': 'http://127.0.0.1:5080', '/health': 'http://127.0.0.1:5080' },
+} });

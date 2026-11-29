@@ -1,15 +1,35 @@
 @import "tailwindcss";
 @source "../../../../npms/word-selection/src";
+@source "../../../../npms/task-editors/src";
 @source "../../../../shared/ui/src";
 
 body { margin: 0; background: #f1f5f9; color: #0f172a; font-family: system-ui, sans-serif; }
+nav[aria-label="Тексты для тренировки"] { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+nav[aria-label="Тексты для тренировки"] a { background: white; border: 1px solid #64748b; border-radius: .4rem; padding: .4rem .7rem; }
+nav[aria-label="Тексты для тренировки"] a[aria-current="page"] { background: #1d4ed8; color: white; }
+a:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
 button, select { font: inherit; }
 button, select { border: 1px solid #64748b; border-radius: .4rem; padding: .3rem .6rem; margin: .25rem; background: white; }
 button:disabled { opacity: .4; }
 button:focus-visible, select:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
-.source-text { margin: 1.5rem 0; font-size: 1.25rem; line-height: 2.5; }
+.source-text { margin: .5rem 0; font-size: 1.25rem; line-height: 2; max-height: 10rem; overflow-y: auto; }
 .word-token { cursor: grab; padding: .1rem .25rem; margin: 0; border-style: dashed; background: #eff6ff; }
 .drop-workspace { border: 2px dashed #2563eb; border-radius: .75rem; padding: 1.5rem; min-height: 10rem; }
 .drop-workspace h3 { font-weight: bold; }
 .drop-workspace li { display: flex; align-items: center; gap: .5rem; }
 .drop-workspace li span { min-width: 8rem; }
+.test-layout { display: grid; gap: 1.5rem; align-items: start; }
+.test-layout.split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.test-layout.full { grid-template-columns: minmax(0, 1fr); }
+.test-layout > article, .test-layout > section { background: white; border-radius: .75rem; padding: 1.5rem; min-width: 0; }
+textarea { display: block; width: 100%; min-height: 7rem; border: 1px solid #64748b; border-radius: .4rem; padding: .6rem; margin-bottom: 1rem; font: inherit; }
+label { display: block; margin: .5rem 0; }
+fieldset { border: 1px solid #94a3b8; padding: 1rem; margin: 1rem 0; }
+.stress-mark { text-decoration: underline; background: #bfdbfe; font-weight: bold; }
+button[aria-current="step"] { background: #1d4ed8; color: white; }
+.safe-markdown p { margin: .75rem 0; }
+.safe-markdown strong { font-weight: bold; }
+.safe-markdown em { font-style: italic; }
+.safe-markdown ol { list-style: decimal; padding-left: 1.5rem; }
+.safe-markdown ul { list-style: disc; padding-left: 1.5rem; }
+.safe-markdown img { max-width: 100%; height: auto; }

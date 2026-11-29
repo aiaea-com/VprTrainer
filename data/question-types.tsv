@@ -1,0 +1,8 @@
+Id	Name	InteractionKind	RequiredCapabilitiesJson
+stress	Ударение	word-stress	"[""large-screen"",""keyboard"",""mouse""]"
+selection	Выбор слов	word-selection	"[""large-screen"",""keyboard"",""mouse"",""word-drag""]"
+text	Текст	free-text	"[""large-screen"",""keyboard"",""mouse""]"
+outline	План	outline	"[""large-screen"",""keyboard"",""mouse""]"
+morpheme	Части слова	morpheme-analysis	"[""large-screen"",""keyboard"",""mouse"",""word-drag""]"
+noun	Существительные	noun-analysis	"[""large-screen"",""keyboard"",""mouse"",""word-drag""]"
+pairs	Пары слов	adjective-pairs	"[""large-screen"",""keyboard"",""mouse"",""word-drag""]"
