@@ -20,6 +20,19 @@ test('payload source guard fails closed on Git errors and trusts only the exact 
   assert.ok(!source.includes('safe.directory="*"'));
 });
 
+test('Temp publisher is trusted-branch only, refuses overwrite and proves runtime read without copying credentials', () => {
+  const source = readFileSync(new URL('../../../../tools/publish-temp.sh', import.meta.url), 'utf8');
+  assert.ok(source.includes('GITHUB_EVENT_NAME:-} == push'));
+  assert.ok(source.includes('GITHUB_REF:-} == refs/heads/feature/plan-0037-yy-vprtrainer-school-testing-site'));
+  assert.ok(source.includes('raw-temp-hosted/launchers/VprTrainer.Api/'));
+  assert.ok(!source.includes('raw-prod-hosted'));
+  assert.ok(source.includes('[[ $status == 404 ]]'));
+  assert.ok(source.includes('manifest[\'sourceCommit\']==os.environ[\'GITHUB_SHA\']'));
+  assert.ok(source.includes('file.touch(mode=0o600)'));
+  assert.ok(source.includes('anonymousReadVerified'));
+  assert.ok(!source.includes('--retry'));
+});
+
 test('admission accepts a complete item and enforces exact UTF-8 prompt boundary', () => {
   const item = wire(); item.questions[0].promptMarkdown = 'я'.repeat(8192);
   assert.equal(admitTest(item).questions.length, 1);

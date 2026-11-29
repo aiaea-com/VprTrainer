@@ -59,8 +59,12 @@ Trusted main/Plan0037 CI runs on the existing `aiaea` ARC pool in the pinned Aia
 workspace container. It uses Aiaea Nexus dev dependency feeds, frozen/locked
 restores, checksum-pinned Node, unit/API/browser checks and a GitHub qualification
 artifact containing only the synthetic payload. Credentials are private temporary
-files removed at job exit. There is no PR trigger, Kubernetes secret, image
-publication, chart activation or website deployment in this workflow.
+files removed at job exit. Trusted Plan0037 pushes additionally publish an immutable
+source-SHA-named archive to Nexus Temp, refuse occupied destinations, verify
+readback and separately test anonymous runtime access. They never copy the CI
+publisher credential into a workload. There is no PR trigger, Kubernetes secret,
+image publication, Prod publication, chart activation or website deployment in
+this workflow. Runtime init must still verify the selected archive SHA256.
 
 `/health/live` is process liveness; `/health/ready` stays503 on any invalid corpus.
 `GET /api/tests/{id}` returns one complete JSON item with no-store. API errors do
