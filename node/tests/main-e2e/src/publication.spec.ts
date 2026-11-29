@@ -12,7 +12,7 @@ for (const [id, title] of passages) {
     await page.goto(`/?test=${id}`);
     await expect(page.getByRole('heading', { name: 'Готовимся к ВПР', exact: true })).toBeVisible();
     await expect(page.getByRole('combobox', { name: 'Программа' })).toHaveValue(id);
-    await expect(page.getByRole('combobox', { name: 'Программа' }).locator('optgroup option')).toHaveCount(8);
+    await expect(page.getByRole('combobox', { name: 'Программа' }).locator('optgroup option')).toHaveCount(9);
     await expect(page.getByRole('navigation', { name: 'Задания' }).getByRole('button')).toHaveCount(8);
     await expect(page.getByTestId('test-layout')).toHaveClass('test-layout full');
     await page.getByRole('button', { name: 'Задание 3', exact: true }).click();
@@ -46,8 +46,8 @@ test('landing selects an explicit approved training and changing text starts fre
   await page.getByRole('combobox', { name: 'Программа', exact: true }).selectOption('rainbow');
   await page.getByRole('button', { name: 'Задание 3', exact: true }).click();
   await page.getByRole('textbox', { name: 'Основная мысль текста' }).fill('Временная работа');
-  await page.getByRole('combobox', { name: 'Программа', exact: true }).selectOption('fog');
-  await expect(page).toHaveURL(/trainings\/2$/);
+  await page.getByRole('combobox', { name: 'Программа', exact: true }).selectOption('road');
+  await expect(page).toHaveURL(/trainings\/7$/);
   await page.getByRole('button', { name: 'Задание 3', exact: true }).click();
   await expect(page.getByRole('textbox', { name: 'Основная мысль текста' })).toHaveValue('');
 });

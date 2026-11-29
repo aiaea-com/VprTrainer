@@ -12,6 +12,7 @@ body { margin: 0; background: #fff; color: #242424; font-family: system-ui, sans
 .landing { padding: 1rem; overflow-y: auto; }
 .landing p { margin: .75rem 0; }
 .landing nav { display: flex; flex-direction: column; gap: .6rem; }
+.program-group { display: flex; flex-direction: column; gap: .6rem; }
 .landing a { color: #174c9c; text-decoration: underline; width: fit-content; }
 .mobile-display { flex: none; padding: .25rem .5rem; border-bottom: 1px solid #ddd; font-size: .85rem; }
 .site-header { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .75rem; padding: .5rem 1rem; border-bottom: 1px solid #ccc; }

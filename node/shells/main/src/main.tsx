@@ -6,8 +6,7 @@ import type { WordTaskContext } from '@vprtrainer/task-contracts';
 import { SafeMarkdown } from '@vprtrainer/ui';
 import { TestStore } from './state/TestStore.ts';
 import { WordFixture } from './WordFixture.tsx';
-import { publication } from './publication.ts';
-import { programPath, useWorkshopNavigation, workshopRoute } from './navigation.ts';
+import { programDestination, trialPrograms, subscriptionPrograms, moreSubscription, subscriptionPath, useWorkshopNavigation, workshopRoute } from './navigation.ts';
 import { MobileFullscreen } from './MobileFullscreen.tsx';
 import { useEffect, useState } from 'react';
 import './styles/main.css';
@@ -15,6 +14,7 @@ import './styles/main.css';
 const store = new TestStore();
 const App = observer(() => {
   const { path, navigate } = useWorkshopNavigation(), route = workshopRoute(path);
+  const subscription = path === subscriptionPath;
   const legacyId = new URLSearchParams(location.search).get('test');
   const testId = route.testId ?? (path === '/' && legacyId ? legacyId : undefined);
   const grade = testId ? '4' : route.grade, subject = testId ? 'ru' : route.subject;
@@ -36,25 +36,32 @@ const App = observer(() => {
       <select aria-label="Предмет" disabled={!grade} value={subject} onChange={() => navigate('/workshops/ru-ru/grade4/russian')}>
         <option value="" disabled>Предмет</option><option value="ru">Русский язык</option>
       </select>
-      <select aria-label="Программа" disabled={!subject} value={item?.test.id ?? ''} onChange={e => {
-        const next = programPath(e.target.value); if (next) navigate(next);
+      <select aria-label="Программа" disabled={!subject} value={subscription ? moreSubscription : item?.test.id ?? ''} onChange={e => {
+        const next = programDestination(e.target.value); if (next) navigate(next);
       }}><option value="" disabled>Программа</option><optgroup label="Пробный тест">
-        {publication.map(test => <option key={test.id} value={test.id}>{test.title}</option>)}
+        {trialPrograms.map(test => <option key={test.id} value={test.id}>{test.title}</option>)}
+      </optgroup><optgroup label="Больше вариантов по подписке">
+        {subscriptionPrograms.map(test => <option key={test.id} value={test.id}>{test.title}</option>)}
+        <option value={moreSubscription}>И многое другое по подписке...</option>
       </optgroup></select>
       {testId && item && <nav aria-label="Задания">{item.questions.map(question => <button type="button" key={question.id}
         aria-label={`Задание ${question.number}`} aria-current={q?.id === question.id ? 'step' : undefined}
         onClick={() => store.navigate(question.id)}>{question.number}</button>)}</nav>}
     </header>
     <MobileFullscreen />
-    {!testId && <section className="landing" aria-label="Выбор тренировки">
-      {route.missing ? <><h2>Страница не найдена</h2><p>Такой тренировки пока нет. Выберите доступную программу.</p></>
+    {!testId && <section className="landing" aria-label={subscription ? 'Оформление подписки' : 'Выбор тренировки'}>
+      {subscription ? <><h2>Оформление подписки</h2><p>Уже скоро</p></>
+        : route.missing ? <><h2>Страница не найдена</h2><p>Такой тренировки пока нет. Выберите доступную программу.</p></>
         : <><h2>Попробуйте тесты для ВПР</h2><p>Готовьтесь к ВПР по русскому языку, математике и другим предметам.</p>
           <p>Сейчас доступны авторские тренировки по русскому языку для 4-го класса. Математика и другие предметы — скоро.</p>
           <p>Выберите класс, предмет и программу. Тренировки проходят без таймера.</p></>}
-      <nav aria-label="Доступные тренировки">{publication.map(test => <a key={test.id} href={programPath(test.id)}
+      <nav aria-label="Доступные тренировки">{[
+        { title: 'Пробный тест', entries: trialPrograms },
+        { title: 'Больше вариантов по подписке', entries: [...subscriptionPrograms, { id: moreSubscription, title: 'И многое другое по подписке...' }] },
+      ].map(group => <section className="program-group" key={group.title}><h3>{group.title}</h3>{group.entries.map(test => <a key={test.id} href={programDestination(test.id)}
         onClick={e => { if (e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
-          e.preventDefault(); navigate(programPath(test.id)!);
-        } }}>{test.title}</a>)}</nav>
+          e.preventDefault(); navigate(programDestination(test.id)!);
+        } }}>{test.title}</a>)}</section>)}</nav>
     </section>}
     {testId && store.phase === 'loading' && <p role="status">Загрузка теста…</p>}
     {testId && store.phase === 'error' && <section role="alert"><p>{store.error}</p><button onClick={() => void store.load(testId)}>Повторить загрузку</button></section>}

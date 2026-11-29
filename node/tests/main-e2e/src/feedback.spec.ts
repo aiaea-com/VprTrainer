@@ -26,12 +26,12 @@ test('landing/intermediate routes never implicitly select a test; placeholders d
   await page.getByRole('navigation', { name: 'Доступные тренировки' }).getByRole('link').first().click();
   await expect(page).toHaveURL(new RegExp(first + '$'));
   await expect(page.locator('.letter-word').first()).toHaveAttribute('aria-label', 'радуга');
-  await page.getByRole('combobox', { name: 'Программа', exact: true }).selectOption('fog');
-  await expect(page).toHaveURL(/trainings\/2$/);
+  await page.getByRole('combobox', { name: 'Программа', exact: true }).selectOption('road');
+  await expect(page).toHaveURL(/trainings\/7$/);
   await page.goBack(); await expect(page).toHaveURL(new RegExp(first + '$'));
   await expect(page.getByRole('combobox', { name: 'Программа', exact: true })).toHaveValue('rainbow');
-  await page.goForward(); await expect(page).toHaveURL(/trainings\/2$/);
-  await page.reload(); await expect(page.getByRole('combobox', { name: 'Программа', exact: true })).toHaveValue('fog');
+  await page.goForward(); await expect(page).toHaveURL(/trainings\/7$/);
+  await page.reload(); await expect(page.getByRole('combobox', { name: 'Программа', exact: true })).toHaveValue('road');
   await page.goto(first.replace(/1$/, '99'));
   await expect(page.getByRole('heading', { name: 'Страница не найдена' })).toBeVisible();
   await expect(page.getByTestId('test-layout')).toHaveCount(0);

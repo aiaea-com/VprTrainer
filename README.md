@@ -41,6 +41,10 @@ selected. Choose a program or open `/workshops/ru-ru/grade4/russian/trainings/1`
 and the DOM History adapter keep selections, links and Back/Forward synchronized.
 Vite proxies `/api` and `/health` to the API. Legacy `?test=<id>` links remain
 supported; known publication IDs canonicalize to training paths, unknown IDs do not fall back.
+Normal program navigation groups rainbow/road as `Пробный тест`; the other six
+visible titles and `И многое другое по подписке...` open `/account/subscribe`
+(`Оформление подписки`, `Уже скоро`). This is a coming-soon navigation teaser,
+not billing or enforced entitlement: explicit test URLs/API/resources are unchanged.
 Development-only `?fixture=word-selection` retains the isolated first-module fixture.
 
 ```bash

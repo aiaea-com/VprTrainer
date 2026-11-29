@@ -3,6 +3,12 @@ import { CommonActions, StackRouter } from '@react-navigation/routers';
 import { publication } from './publication.ts';
 
 export const trainingRoot = '/workshops/ru-ru/grade4/russian/trainings';
+export const subscriptionPath = '/account/subscribe';
+export const moreSubscription = '@subscription-more';
+export const trialPrograms = publication.filter(test => test.id === 'rainbow' || test.id === 'road');
+export const subscriptionPrograms = publication.filter(test => test.id !== 'rainbow' && test.id !== 'road');
+export const programDestination = (id: string) => trialPrograms.some(test => test.id === id)
+  ? programPath(id) : subscriptionPrograms.some(test => test.id === id) || id === moreSubscription ? subscriptionPath : undefined;
 export const programPath = (id: string) => {
   const index = publication.findIndex(test => test.id === id);
   return index < 0 ? undefined : `${trainingRoot}/${index + 1}`;
@@ -10,6 +16,7 @@ export const programPath = (id: string) => {
 const intermediate = ['/', '/workshops', '/workshops/ru-ru', '/workshops/ru-ru/grade4',
   '/workshops/ru-ru/grade4/russian', trainingRoot];
 export function workshopRoute(path: string): { grade: string; subject: string; testId?: string; missing: boolean } {
+  if (path === subscriptionPath) return { grade: '4', subject: 'ru', missing: false };
   const base = { grade: path.startsWith('/workshops/ru-ru/grade4') ? '4' : '',
     subject: path.startsWith('/workshops/ru-ru/grade4/russian') ? 'ru' : '' };
   if (intermediate.includes(path)) return { ...base, missing: false };
