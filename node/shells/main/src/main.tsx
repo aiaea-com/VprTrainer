@@ -10,12 +10,17 @@ import { programDestination, trialPrograms, subscriptionPrograms, moreSubscripti
 import { MobileFullscreen } from './MobileFullscreen.tsx';
 import { useEffect, useState } from 'react';
 import './styles/main.css';
-import { checkSpaVersion } from './build-version.ts';
+import { createSpaVersionMonitor } from './build-version.ts';
+import { setApiVersionObserver } from './api/transport.ts';
 
 declare const __SPA_COMMIT__: string;
 const spaCommit = __SPA_COMMIT__;
 document.documentElement.dataset.spaCommit = spaCommit;
-void checkSpaVersion(spaCommit).then(status => { document.documentElement.dataset.spaUpdate = status; });
+const version = createSpaVersionMonitor(spaCommit,
+  status => { document.documentElement.dataset.spaUpdate = status; }, () => location.reload(),
+  { getItem: key => sessionStorage.getItem(key), setItem: (key, value) => sessionStorage.setItem(key, value) });
+setApiVersionObserver(version.observe);
+void version.check();
 
 const store = new TestStore();
 const App = observer(() => {

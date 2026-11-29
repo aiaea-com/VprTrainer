@@ -81,10 +81,17 @@ ETag/length as GET without a body; GET/HEAD with matching `If-None-Match` return
 The same commit keeps its ETag; a new commit changes it. Only manifest-listed assets
 receive `public, max-age=31536000, immutable`; copied `public/` files, API, health
 and errors retain `no-store`. Vite's development server is not the production
-cache contract. Startup performs a bounded no-cache HEAD comparison, exposed as
+cache contract. Startup makes one bounded HEAD comparison; every application API
+response is checked by the shared transport. API responses also carry the same
+commit ETag as a release marker, remain no-store and never implement conditional304.
+The client version state is exposed as
 `document.documentElement.dataset.spaCommit` and `.spaUpdate` (`current`, `available`,
-`unknown`). Network/invalid validator failures stay unknown. No forced reload,
-update prompt or background polling is introduced; answers remain memory-only.
+`unknown`). A valid mismatch triggers a full page reload, intentionally losing
+unsaved answers. A sessionStorage guard limits reloads to once per target and at
+most once per minute across targets. Missing/malformed tags and network failures
+never trigger reload. Blocked storage suppresses automatic reload. Later valid
+API observations supersede pending startup checks. No navigation HEADs or timer
+polling are added; answers otherwise remain memory-only.
 Old hashed assets are not retained across deployments by these headers alone.
 
 After clean source publication and the locked build/tests, run

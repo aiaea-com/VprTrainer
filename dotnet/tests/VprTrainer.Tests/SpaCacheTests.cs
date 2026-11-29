@@ -118,6 +118,33 @@ public class SpaCacheTests
         Assert.That(apiHead.Headers.CacheControl?.NoStore, Is.True);
     }
 
+    [Test]
+    public async Task EveryApiResponseUsesPackagedCommitEtagWithoutEnablingApiCaching()
+    {
+        using var site = new Site(FirstHtml);
+        using var client = site.Host.CreateClient();
+        using var html = await client.GetAsync("/index.html");
+        for (int i = 0; i < 100; i++)
+        {
+            using var health = await client.GetAsync("/health/ready");
+            if (health.IsSuccessStatusCode) break;
+            await Task.Delay(20);
+        }
+        foreach (var (path, method, status) in new[] {
+            ("/api/tests/rainbow", HttpMethod.Get, HttpStatusCode.OK),
+            ("/api/tests/rainbow?x=1", HttpMethod.Get, HttpStatusCode.BadRequest),
+            ("/api/missing", HttpMethod.Get, HttpStatusCode.NotFound),
+            ("/api/tests/rainbow", HttpMethod.Head, HttpStatusCode.MethodNotAllowed) })
+        {
+            using var request = new HttpRequestMessage(method, path);
+            request.Headers.IfNoneMatch.Add(html.Headers.ETag!);
+            using var response = await client.SendAsync(request);
+            Assert.That(response.StatusCode, Is.EqualTo(status));
+            Assert.That(response.Headers.ETag, Is.EqualTo(html.Headers.ETag));
+            Assert.That(response.Headers.CacheControl?.NoStore, Is.True);
+        }
+    }
+
     sealed class Site : IDisposable
     {
         readonly string root = Path.Combine(TestContext.CurrentContext.WorkDirectory, "spa-" + Guid.NewGuid());

@@ -14,9 +14,12 @@ builder.Services.AddDbContextFactory<CorpusDb>(options => options.UseInMemoryDat
 builder.Services.AddSingleton<CorpusState>();
 builder.Services.AddHostedService<CorpusStartup>();
 var app = builder.Build();
+var spa = new SpaFiles(app.Environment.WebRootFileProvider);
 app.UseExceptionHandler();
 app.Use(async (context, next) => {
     context.Response.Headers.CacheControl = "no-store";
+    if (context.Request.Path.StartsWithSegments("/api") && spa.VersionTag is { } versionTag)
+        context.Response.OnStarting(() => { context.Response.Headers.ETag = versionTag; return Task.CompletedTask; });
     await next();
 });
 app.MapGet("/health/live", () => Results.Ok(new { status = "live" }));
@@ -42,7 +45,6 @@ app.MapGet("/api/tests/{testId}", async (string testId, HttpContext context, Cor
 app.MapMethods("/api/tests/{testId}", ["POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"],
     () => Results.Problem(statusCode:405, title:"Method not allowed"));
 app.Map("/api/{**path}", () => Results.Problem(statusCode:404, title:"API route not found"));
-var spa = new SpaFiles(app.Environment.WebRootFileProvider);
 app.UseStaticFiles(new StaticFileOptions {
     OnPrepareResponse = response => {
         if (spa.IsImmutableAsset(response.Context.Request.Path))

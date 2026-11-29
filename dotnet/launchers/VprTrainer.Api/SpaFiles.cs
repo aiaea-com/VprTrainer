@@ -53,6 +53,7 @@ public sealed class SpaFiles
     }
 
     public bool IsImmutableAsset(PathString path) => assets.Contains(path.Value ?? "");
+    public string? VersionTag => etag?.ToString();
 
     public IResult Index(HttpContext context)
     {
