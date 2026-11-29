@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { admitTest, fetchTest } from '@vprtrainer/main/api';
 import { TestStore } from '@vprtrainer/main/state';
+import { readFileSync } from 'node:fs';
 
 function wire(title = 'Synthetic test') {
   return { schemaVersion: 1, test: { id: 'demo', title, educationSystem: 'development', grade: 4, subject: 'Russian', language: 'ru' },
@@ -10,6 +11,14 @@ function wire(title = 'Synthetic test') {
     contexts: [], textSources: [], questions: [{ id: 'q1', number: 1, categoryId: 'language', questionTypeId: 'text', promptMarkdown: 'Work', showContext: false, contextId: null, config: { label: 'Work', prefix: null } }] };
 }
 const response = (title: string) => new Response(JSON.stringify(wire(title)), { headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+
+test('payload source guard fails closed on Git errors and trusts only the exact checkout', () => {
+  const source = readFileSync(new URL('../../../../tools/publish-payload.sh', import.meta.url), 'utf8');
+  assert.ok(source.includes('status=$(git -c safe.directory="$root" status'));
+  assert.ok(source.includes('[[ -z "$status" ]]'));
+  assert.ok(source.includes('$commit == "$GITHUB_SHA"'));
+  assert.ok(!source.includes('safe.directory="*"'));
+});
 
 test('admission accepts a complete item and enforces exact UTF-8 prompt boundary', () => {
   const item = wire(); item.questions[0].promptMarkdown = 'я'.repeat(8192);
