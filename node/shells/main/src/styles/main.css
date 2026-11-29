@@ -4,6 +4,10 @@
 @source "../../../../shared/ui/src";
 
 body { margin: 0; background: #f1f5f9; color: #0f172a; font-family: system-ui, sans-serif; }
+nav[aria-label="Тексты для тренировки"] { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+nav[aria-label="Тексты для тренировки"] a { background: white; border: 1px solid #64748b; border-radius: .4rem; padding: .4rem .7rem; }
+nav[aria-label="Тексты для тренировки"] a[aria-current="page"] { background: #1d4ed8; color: white; }
+a:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
 button, select { font: inherit; }
 button, select { border: 1px solid #64748b; border-radius: .4rem; padding: .3rem .6rem; margin: .25rem; background: white; }
 button:disabled { opacity: .4; }

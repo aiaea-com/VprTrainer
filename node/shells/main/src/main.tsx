@@ -4,15 +4,21 @@ import { TaskEditor } from '@vprtrainer/task-editors';
 import { SafeMarkdown } from '@vprtrainer/ui';
 import { TestStore } from './state/TestStore.ts';
 import { WordFixture } from './WordFixture.tsx';
+import { publication } from './publication.ts';
 import './styles/main.css';
 
 const store = new TestStore();
-const testId = new URLSearchParams(location.search).get('test') ?? 'demo';
+const testId = new URLSearchParams(location.search).get('test') ?? publication[0].id;
 const App = observer(() => {
   const q = store.active, item = store.item, context = store.context;
   const type = item?.questionTypes.find(t => t.id === q?.questionTypeId);
   return <main className="mx-auto max-w-7xl space-y-6 p-8">
-    <header><h1 className="text-3xl font-bold">VPR Trainer</h1><p>Работа хранится только в памяти страницы. Обновление страницы удалит её.</p></header>
+    <header><h1 className="text-3xl font-bold">VPR Trainer</h1>
+      <p>Авторские тренировочные задания. Не официальный вариант ВПР.</p>
+      <p>Работа хранится только в памяти страницы. Обновление страницы и смена текста удалят её.</p>
+      <nav aria-label="Тексты для тренировки">{publication.map(test => <a key={test.id} href={`?test=${test.id}`}
+        aria-current={testId === test.id ? 'page' : undefined}>{test.title}</a>)}</nav>
+    </header>
     {store.phase === 'loading' && <p role="status">Загрузка теста…</p>}
     {store.phase === 'error' && <section role="alert"><p>{store.error}</p><button onClick={() => void store.load(testId)}>Повторить загрузку</button></section>}
     {store.phase === 'ready' && item && q && type && <>

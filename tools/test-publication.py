@@ -1,0 +1,96 @@
+"""Source/export/real-reader integration checks; only owned temporary fixtures."""
+import csv
+import hashlib
+import importlib.util
+import io
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+import urllib.error
+import urllib.request
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.dont_write_bytecode = True
+SPEC = importlib.util.spec_from_file_location('publication_filter', ROOT / 'tools/filter-publication.py')
+FILTER = importlib.util.module_from_spec(SPEC); SPEC.loader.exec_module(FILTER)
+META = json.loads((ROOT / 'tools/publication/content-provenance.json').read_text())
+
+
+class Publication(unittest.TestCase):
+    def test_exact_source_inventory_paragraphs_numbers_hashes_and_no_plans(self):
+        self.assertEqual([p['sourceNumber'] for p in META['passages']], FILTER.NUMBERS)
+        self.assertEqual([p['testId'] for p in META['passages']], FILTER.IDS)
+        for passage in META['passages']:
+            body = (ROOT / f"data/contexts/{passage['testId']}.reading.BodyMarkdown.md").read_bytes()
+            self.assertEqual(hashlib.sha256(body).hexdigest(), passage['bodySha256'])
+            self.assertEqual(len(body.decode().strip().split('\n\n')), 3)
+            numbers = [int(n) for n in re.findall(r'\((\d+)\)', body.decode())]
+            self.assertEqual(numbers, list(range(1, passage['sentences']+1)))
+            self.assertNotIn('План:', body.decode())
+            self.assertNotIn('Внутренний план', body.decode())
+
+    def fixture(self):
+        base = ROOT / 'dotnet/launchers/VprTrainer.Api/bin/publication-tests'
+        base.mkdir(parents=True, exist_ok=True)
+        temporary = tempfile.TemporaryDirectory(prefix='owned-', dir=base)
+        self.addCleanup(temporary.cleanup)
+        target = Path(temporary.name) / 'resources'
+        shutil.copytree(ROOT / 'data', target)
+        FILTER.filter_resources(target)
+        return target
+
+    def test_export_keeps_exact_eight_and_no_demo_sidecars(self):
+        root = self.fixture()
+        tests = list(csv.DictReader(io.StringIO((root / 'tests.tsv').read_text()), delimiter='\t'))
+        self.assertEqual([t['Id'] for t in tests], FILTER.IDS)
+        self.assertFalse(list(root.rglob('demo.*')))
+        questions = list(csv.DictReader(io.StringIO((root / 'questions.tsv').read_text()), delimiter='\t'))
+        self.assertEqual(len(questions), 64)
+        self.assertEqual({q['TestId'] for q in questions}, set(FILTER.IDS))
+
+    def test_actual_production_reader_api_admits_filtered_eight_and_rejects_demo(self):
+        root = self.fixture()
+        dll = ROOT / 'dotnet/launchers/VprTrainer.Api/bin/Release/net10.0/VprTrainer.Api.dll'
+        self.assertTrue(dll.is_file(), 'Build/test Release first; do not silently skip real-reader qualification')
+        env = {k:v for k,v in os.environ.items() if not k.startswith(('NEXUS_', 'GITHUB_')) and k not in ['KUBERNETES_CI_CONFIG', 'AIAEA_API_TOKEN']}
+        env.update(ResourcesDirectory=str(root), DOTNET_ENVIRONMENT='Production')
+        with (root.parent / 'server.log').open('w+') as log:
+            process = subprocess.Popen(['dotnet', str(dll), '--urls', 'http://127.0.0.1:0'], env=env, stdout=log, stderr=subprocess.STDOUT)
+            try:
+                deadline = time.monotonic() + 40
+                while time.monotonic() < deadline:
+                    self.assertIsNone(process.poll(), 'Real API stopped before becoming ready')
+                    log.seek(0); match = re.search(r'Now listening on: (http://127\.0\.0\.1:\d+)', log.read())
+                    if match:
+                        url = match[1]
+                        try:
+                            with urllib.request.urlopen(url + '/health/ready', timeout=1) as r:
+                                if r.status == 200: break
+                        except urllib.error.HTTPError as error: error.close()
+                    time.sleep(.1)
+                else: self.fail('Filtered corpus did not become ready')
+                for test_id in FILTER.IDS:
+                    with urllib.request.urlopen(url + '/api/tests/' + test_id, timeout=3) as r:
+                        item = json.load(r)
+                        self.assertEqual(item['test']['id'], test_id)
+                        self.assertEqual(len(item['questions']), 8)
+                        self.assertEqual(len(item['questionTypes']), 7)
+                        self.assertIn('no-store', r.headers['Cache-Control'])
+                with self.assertRaises(urllib.error.HTTPError) as error:
+                    urllib.request.urlopen(url + '/api/tests/demo', timeout=3)
+                self.assertEqual(error.exception.code, 404)
+                error.exception.close()
+            finally:
+                process.terminate()
+                try: process.wait(timeout=10)
+                except subprocess.TimeoutExpired: process.kill(); process.wait(timeout=5)
+
+
+if __name__ == '__main__': unittest.main()

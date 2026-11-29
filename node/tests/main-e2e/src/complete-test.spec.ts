@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 test('real API, navigation, split/full context, independent work and F5 reset', async ({ page }) => {
   const requests: string[] = [];
   page.on('request', request => { if (new URL(request.url()).pathname.startsWith('/api/')) requests.push(request.method() + ' ' + request.url()); });
-  await page.goto('/');
+  await page.goto('/?test=demo');
   await expect(page.getByRole('navigation', { name: 'Задания' })).toBeVisible();
   await expect(page.getByTestId('test-layout')).toHaveClass('test-layout full');
   const stress = page.getByRole('button', { name: 'молоко: о, позиция 2', exact: true });
@@ -30,7 +30,7 @@ test('real API, navigation, split/full context, independent work and F5 reset', 
 });
 
 test('real complete test word selection and morpheme grapheme range tools', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?test=demo');
   await page.getByRole('button', { name: 'Задание 2', exact: true }).click();
   await page.getByRole('button', { name: 'Слово: Тёплый', exact: true }).dragTo(page.getByRole('region', { name: 'Рабочая область' }));
   await expect(page.getByTestId('selected-word')).toHaveText(['Тёплый']);
@@ -51,7 +51,7 @@ test('real complete test word selection and morpheme grapheme range tools', asyn
 });
 
 test('noun target change clears features and pair slots support independent word drops', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?test=demo');
   await page.getByRole('button', { name: 'Задание 6', exact: true }).click();
   for (const word of ['птица', 'сад']) {
     await page.getByRole('button', { name: `Слово: ${word}`, exact: true }).click();
@@ -85,9 +85,9 @@ test('load errors require explicit retry and do not become a ready empty test', 
     if (fail) await route.fulfill({ status: 503, contentType: 'application/problem+json', body: '{}' });
     else await route.continue();
   });
-  await page.goto('/');
+  await page.goto('/?test=demo');
   await expect(page.getByRole('alert')).toContainText('Тест пока недоступен');
-  await expect(page.getByRole('navigation')).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Задания' })).toHaveCount(0);
   fail = false; await page.getByRole('button', { name: 'Повторить загрузку' }).click();
   await expect(page.getByRole('navigation', { name: 'Задания' })).toBeVisible();
 });
@@ -98,9 +98,9 @@ test('foreign-source configurations reject the whole response', async ({ page })
     item.questions[1].config.sourceIds = ['garden1'];
     await route.fulfill({ response, json: item });
   });
-  await page.goto('/');
+  await page.goto('/?test=demo');
   await expect(page.getByRole('alert')).toContainText('Некорректный формат теста');
-  await expect(page.getByRole('navigation')).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Задания' })).toHaveCount(0);
 });
 
 for (const fault of ['kind', 'version', 'capability', 'oversize', 'html'] as const) {
@@ -114,9 +114,9 @@ for (const fault of ['kind', 'version', 'capability', 'oversize', 'html'] as con
       if (fault === 'oversize') item.questions[0].promptMarkdown = 'я'.repeat(8193);
       await route.fulfill({ response, json: item });
     });
-    await page.goto('/');
+    await page.goto('/?test=demo');
     await expect(page.getByRole('alert')).toContainText('Некорректный формат теста');
-    await expect(page.getByRole('navigation')).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: 'Задания' })).toHaveCount(0);
   });
 }
 
@@ -128,7 +128,7 @@ test('Markdown renders text but never raw HTML, remote images, SVG or active lin
     item.questions[0].promptMarkdown = '**Важное**\n\n<script>window.pwned=true</script>\n\n![remote](https://example.invalid/image.png)\n\n[link](javascript:alert(1))\n\n![svg](data:image/svg+xml;base64,PHN2Zz4=)';
     await route.fulfill({ response, json: item });
   });
-  await page.goto('/');
+  await page.goto('/?test=demo');
   await expect(page.locator('strong')).toHaveText('Важное');
   await expect(page.locator('.safe-markdown img, .safe-markdown script, .safe-markdown a')).toHaveCount(0);
   expect(await page.evaluate(() => Object.hasOwn(window, 'pwned'))).toBe(false);

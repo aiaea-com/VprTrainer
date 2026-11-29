@@ -45,10 +45,39 @@ public class CorpusTests
         Assert.Multiple(() => {
             Assert.That(item.GetProperty("schemaVersion").GetInt32(), Is.EqualTo(1));
             Assert.That(item.GetProperty("questions").GetArrayLength(), Is.EqualTo(8));
-            Assert.That(db.Questions.Count(), Is.EqualTo(8));
-            Assert.That(db.Contexts.Single().BodyMarkdown, Does.Contain("маленькая птица"));
+            Assert.That(db.Questions.Count(q => q.TestId == "demo"), Is.EqualTo(8));
+            Assert.That(db.Contexts.Single(c => c.TestId == "demo").BodyMarkdown, Does.Contain("маленькая птица"));
             Assert.That(Encoding.UTF8.GetString(items["demo"]), Does.Not.Contain("answerKey"));
         });
+    }
+
+    [TestCase("rainbow",16)]
+    [TestCase("fog",16)]
+    [TestCase("snow",16)]
+    [TestCase("wind",16)]
+    [TestCase("ice",15)]
+    [TestCase("rain",16)]
+    [TestCase("road",16)]
+    [TestCase("gas",16)]
+    public async Task ApprovedPublicationItemsHaveCompleteTypedQuestionsAndNoPlans(string id, int sentences)
+    {
+        await using var db = Db();
+        var items = await new CorpusLoader().Load(Root, db);
+        Assert.That(items.Count, Is.EqualTo(9), "Source corpus retains the separate synthetic test fixture");
+        var item = JsonDocument.Parse(items[id]).RootElement;
+        var questions = item.GetProperty("questions").EnumerateArray().ToArray();
+        Assert.That(questions.Length, Is.EqualTo(8));
+        Assert.That(item.GetProperty("questionTypes").GetArrayLength(), Is.EqualTo(7));
+        var body = item.GetProperty("contexts")[0].GetProperty("bodyMarkdown").GetString()!;
+        Assert.That(body.Trim().Split("\n\n").Length, Is.EqualTo(3));
+        Assert.That(System.Text.RegularExpressions.Regex.Matches(body, @"\(\d+\)").Count, Is.EqualTo(sentences));
+        Assert.That(item.GetProperty("textSources").EnumerateArray().Count(s => s.GetProperty("ownerKind").GetString() == "context"), Is.EqualTo(sentences));
+        Assert.That(questions.Take(2).All(q => !q.GetProperty("showContext").GetBoolean()), Is.True);
+        Assert.That(questions.Skip(2).All(q => q.GetProperty("showContext").GetBoolean()), Is.True);
+        Assert.That(body, Does.Not.Contain("Внутренний план"));
+        Assert.That(body, Does.Not.Contain("План:"));
+        Assert.That(Encoding.UTF8.GetString(items[id]), Does.Not.Contain("answerKey"));
+        Assert.That(item.GetProperty("test").GetProperty("educationSystem").GetString(), Is.EqualTo("author-practice"));
     }
 
     [TestCase("orphan")]
@@ -93,7 +122,7 @@ public class CorpusTests
         using var copy = new CorpusCopy(Root);
         File.WriteAllText(Path.Combine(copy.Path,"questions/demo.q1.PromptMarkdown.md"),new string('x',bytes),new UTF8Encoding(false));
         await using var db = Db();
-        if (valid) Assert.That((await new CorpusLoader().Load(copy.Path,db)).Count,Is.EqualTo(1));
+        if (valid) Assert.That((await new CorpusLoader().Load(copy.Path,db)).Count,Is.EqualTo(9));
         else Assert.ThrowsAsync<CorpusException>(async () => await new CorpusLoader().Load(copy.Path,db));
     }
 

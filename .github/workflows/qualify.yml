@@ -3,6 +3,7 @@ name: Qualify Complete Test Source
 on:
   push:
     branches: [main, feature/plan-0037-yy-vprtrainer-school-testing-site]
+    tags: [v0.1.0]
   workflow_dispatch:
 
 permissions:
@@ -17,7 +18,7 @@ jobs:
     if: >-
       github.repository == 'aiaea-com/VprTrainer' &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
-      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/plan-0037-yy-vprtrainer-school-testing-site')
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/plan-0037-yy-vprtrainer-school-testing-site' || github.ref == 'refs/tags/v0.1.0')
     runs-on: aiaea
     timeout-minutes: 15
     container:
@@ -26,7 +27,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - name: Locked build, API/unit/browser tests and synthetic payload
+      - name: Locked build, authored corpus, API/unit/browser tests and publication payload
         id: payload
         shell: bash
         env:
@@ -34,20 +35,19 @@ jobs:
           NEXUS_CI_USERNAME: ${{ vars.NEXUS_CI_USERNAME }}
           NEXUS_CI_PASSWORD: ${{ secrets.NEXUS_CI_PASSWORD }}
         run: bash tools/ci-qualify.sh
-      # Immutable Temp publication is preview-only; main/tag/Prod is not selected here.
-      - name: Publish immutable preview payload to Nexus Temp
-        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/plan-0037-yy-vprtrainer-school-testing-site'
+      - name: Publish immutable artifact through the selected Temp Dev or Prod CI route
+        if: github.event_name == 'push'
         id: publication
         shell: bash
         env:
           NEXUS_BASEURL: ${{ vars.NEXUS_BASEURL }}
           NEXUS_CI_USERNAME: ${{ vars.NEXUS_CI_USERNAME }}
           NEXUS_CI_PASSWORD: ${{ secrets.NEXUS_CI_PASSWORD }}
-        run: bash tools/publish-temp.sh '${{ steps.payload.outputs.archive }}'
-      - name: Retain qualified synthetic payload, checksum and publication receipt
+        run: bash tools/publish-artifact.sh '${{ steps.payload.outputs.archive }}'
+      - name: Retain qualified authored payload, checksum and publication receipt
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: synthetic-vprtrainer-${{ github.sha }}
+          name: vprtrainer-${{ github.sha }}
           path: |
             ${{ steps.payload.outputs.archive }}
             ${{ steps.payload.outputs.checksum }}

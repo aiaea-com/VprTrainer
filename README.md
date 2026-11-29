@@ -5,8 +5,12 @@ under aiaea-com; GitHub custody does not change YY Team product ownership. They
 reuse Aiaea's organization ARC pool. The four other personal private-repository
 ARC registrations are separate and unchanged by this application.
 
-Current implementation is an **original synthetic development test, not official
-VPR content**. It has no login, grading, answer submission or saved pupil work.
+Publication content is the stakeholder-approved **eight authored passages**, not
+official VPR papers: rainbow, fog, snow, wind, ice, rain, road and gas. Each has
+eight practice questions using the existing seven editors. Approved15–16sentence
+lengths and three paragraphs are preserved as-is; reference plans/answer keys
+are not published. The original `demo` remains a source-only regression fixture
+and is excluded from release resources. There is no login, grading, answer submission or saved pupil work.
 All work is memory-only and disappears on refresh.
 
 - `data/`: six TSV+ tables with Markdown/JSON sidecars, validated before readiness.
@@ -31,7 +35,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open http://127.0.0.1:5173/ (default test `demo`). Vite proxies `/api` and `/health`
+Open http://127.0.0.1:5173/ (default test `rainbow`). Vite proxies `/api` and `/health`
 to the API. `?test=<id>` selects a public test; unknown IDs do not fall back.
 Development-only `?fixture=word-selection` retains the isolated first-module fixture.
 
@@ -58,15 +62,17 @@ This is a framework-dependent .NET10 payload, not a self-contained image.
 Trusted main/Plan0037 CI runs on the existing `aiaea` ARC pool in the pinned Aiaea
 workspace container. It uses Aiaea Nexus dev dependency feeds, frozen/locked
 restores, checksum-pinned Node, unit/API/browser checks and a GitHub qualification
-artifact containing only the synthetic payload. Credentials are private temporary
-files removed at job exit. Trusted Plan0037 pushes additionally publish an immutable
-source-SHA-named archive to Nexus Temp, refuse occupied destinations, verify
-readback and separately test anonymous runtime access. They never copy the CI
-publisher credential into a workload. There is no PR trigger, Kubernetes secret,
-image publication, Prod publication, chart activation or website deployment in
-this workflow. Runtime init must still verify the selected archive SHA256.
+artifact containing only the approved publication payload. Credentials are private temporary
+files removed at job exit. The authored profile/export is tested with the actual
+production reader/API, admitting all eight tests and rejecting `demo`. Trusted
+Plan0037 pushes publish source-SHA-named Temp archives, main pushes Dev, and only
+the exact main-commit `v0.1.0` tag may publish Prod. Publication refuses occupied
+destinations, performs one PUT and verifies readback; no overwrite/retry. No local
+Prod upload, account/permission change, Kubernetes secret, image build or automatic
+website deployment is part of this workflow. Runtime init separately checks
+source/file/archive hashes and the exact eight-test publication profile.
 
 `/health/live` is process liveness; `/health/ready` stays503 on any invalid corpus.
 `GET /api/tests/{id}` returns one complete JSON item with no-store. API errors do
 not become SPA HTML. Official sample rights/fidelity, hosting, ingress/TLS,
-artifact promotion and public acceptance remain separate unfinished work.
+artifact promotion and public acceptance remain separate from source tests.
