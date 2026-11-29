@@ -2,7 +2,7 @@ name: Qualify Complete Test Source
 
 on:
   push:
-    branches: [main, feature/plan-0037-yy-vprtrainer-school-testing-site]
+    branches: ['**']
     tags: [v0.1.0]
   workflow_dispatch:
 
@@ -18,7 +18,7 @@ jobs:
     if: >-
       github.repository == 'aiaea-com/VprTrainer' &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
-      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/plan-0037-yy-vprtrainer-school-testing-site' || github.ref == 'refs/tags/v0.1.0')
+       (startsWith(github.ref, 'refs/heads/') || github.ref == 'refs/tags/v0.1.0')
     runs-on: aiaea
     timeout-minutes: 15
     container:
@@ -36,7 +36,7 @@ jobs:
           NEXUS_CI_PASSWORD: ${{ secrets.NEXUS_CI_PASSWORD }}
         run: bash tools/ci-qualify.sh
       - name: Publish immutable artifact through the selected Temp Dev or Prod CI route
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         id: publication
         shell: bash
         env:

@@ -3,23 +3,25 @@
 set +x
 set -euo pipefail
 [[ $(id -u) != 0 && $# == 1 ]]
-[[ ${GITHUB_REPOSITORY:-} == aiaea-com/VprTrainer && ${GITHUB_EVENT_NAME:-} == push ]]
+[[ ${GITHUB_REPOSITORY:-} == aiaea-com/VprTrainer ]]
+[[ ${GITHUB_EVENT_NAME:-} == push || ${GITHUB_EVENT_NAME:-} == workflow_dispatch ]]
 case ${GITHUB_REF:-} in
-  refs/heads/feature/plan-0037-yy-vprtrainer-school-testing-site)
-    repository=raw-temp-hosted
-    version="0.1.0-feature.0037%2B${GITHUB_SHA:?}"
-    ;;
   refs/heads/main)
     repository=raw-dev-hosted
     version="0.1.0-dev%2B${GITHUB_SHA:?}"
     ;;
   refs/tags/v0.1.0)
+    [[ ${GITHUB_EVENT_NAME:-} == push ]]
     repository=raw-prod-hosted
     version=0.1.0
     root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
     export GIT_TERMINAL_PROMPT=0
     git -c safe.directory="$root" -c http.lowSpeedLimit=1 -c http.lowSpeedTime=30 -C "$root" fetch --no-tags --depth=1 origin refs/heads/main:refs/remotes/origin/main
     [[ $(git -c safe.directory="$root" -C "$root" rev-parse refs/remotes/origin/main) == "${GITHUB_SHA:?}" ]]
+    ;;
+  refs/heads/*)
+    repository=raw-temp-hosted
+    version="0.1.0-feature%2B${GITHUB_SHA:?}"
     ;;
   *) echo 'Unselected source/publication route.' >&2; exit 1 ;;
 esac

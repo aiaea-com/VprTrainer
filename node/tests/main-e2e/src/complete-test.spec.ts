@@ -37,13 +37,15 @@ test('real complete test word selection and morpheme grapheme range tools', asyn
   await page.getByRole('button', { name: 'Задание 5', exact: true }).click();
   await page.getByRole('button', { name: 'Слово: Садовник', exact: true }).click();
   await page.getByRole('button', { name: 'Поместить слово', exact: true }).click();
-  await page.getByRole('button', { name: 'Корень', exact: true }).click();
+  await page.getByRole('button', { name: 'корень', exact: true }).click();
+  await page.getByRole('button', { name: 'Отметить: корень', exact: true }).click();
   await expect(page.getByText('Корень: Садовник', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Слово: Садовник', exact: true }).click();
   await page.getByRole('button', { name: 'Поместить слово', exact: true }).click();
   await expect(page.getByText('Корень: Садовник', { exact: false })).toBeVisible();
   await page.getByLabel('Начало части слова').selectOption('8');
-  await page.getByRole('button', { name: 'Окончание', exact: true }).click();
+  await page.getByRole('button', { name: 'окончание', exact: true }).click();
+  await page.getByRole('button', { name: 'Отметить: окончание', exact: true }).click();
   await expect(page.getByText('Окончание: нулевое', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Слово: деревья', exact: true }).click();
   await page.getByRole('button', { name: 'Поместить слово', exact: true }).click();

@@ -10,8 +10,9 @@ const passages = [
 for (const [id, title] of passages) {
   test(`approved ${id}: complete item, article/editor navigation, retained work and reset`, async ({ page }) => {
     await page.goto(`/?test=${id}`);
-    await expect(page.getByRole('heading', { name: title + ' — авторская тренировка', exact: true })).toBeVisible();
-    await expect(page.getByRole('navigation', { name: 'Тексты для тренировки' }).getByRole('link')).toHaveCount(8);
+    await expect(page.getByRole('heading', { name: 'Готовимся к ВПР', exact: true })).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Программа' })).toHaveValue(id);
+    await expect(page.getByRole('combobox', { name: 'Программа' }).locator('optgroup option')).toHaveCount(8);
     await expect(page.getByRole('navigation', { name: 'Задания' }).getByRole('button')).toHaveCount(8);
     await expect(page.getByTestId('test-layout')).toHaveClass('test-layout full');
     await page.getByRole('button', { name: 'Задание 3', exact: true }).click();
@@ -39,10 +40,12 @@ for (const [id, title] of passages) {
 
 test('default is approved rainbow and changing text starts fresh work', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Откуда берётся радуга — авторская тренировка', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Готовимся к ВПР', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Задание 3', exact: true }).click();
   await page.getByRole('textbox', { name: 'Основная мысль текста' }).fill('Временная работа');
-  await page.getByRole('link', { name: 'Как появляется туман', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Класс', exact: true }).selectOption('4');
+  await page.getByRole('combobox', { name: 'Предмет', exact: true }).selectOption('ru');
+  await page.getByRole('combobox', { name: 'Программа', exact: true }).selectOption('fog');
   await expect(page).toHaveURL(/test=fog/);
   await page.getByRole('button', { name: 'Задание 3', exact: true }).click();
   await expect(page.getByRole('textbox', { name: 'Основная мысль текста' })).toHaveValue('');

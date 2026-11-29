@@ -23,7 +23,9 @@ test('payload source guard fails closed on Git errors and trusts only the exact 
 test('publisher binds trusted source routes and main tag, refuses overwrite and verifies approved content', () => {
   const source = readFileSync(new URL('../../../../tools/publish-artifact.sh', import.meta.url), 'utf8');
   assert.ok(source.includes('GITHUB_EVENT_NAME:-} == push'));
-  assert.ok(source.includes('refs/heads/feature/plan-0037-yy-vprtrainer-school-testing-site)'));
+  assert.ok(source.includes('refs/heads/*)'));
+  assert.ok(source.includes('GITHUB_EVENT_NAME:-} == workflow_dispatch'));
+  assert.ok(source.indexOf('refs/heads/main)') < source.indexOf('refs/heads/*)'));
   assert.ok(source.includes('repository=raw-temp-hosted'));
   assert.ok(source.includes('repository=raw-dev-hosted'));
   assert.ok(source.includes('repository=raw-prod-hosted'));
