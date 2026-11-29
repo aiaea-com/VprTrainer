@@ -21,7 +21,6 @@ const App = observer(() => {
   const inlineSource = context && (type?.interactionKind === 'word-selection' || hasTools)
     ? item?.textSources.find(source => q?.config.sourceIds?.length === 1 && q.config.sourceIds.includes(source.id)
       && context.bodyMarkdown.includes(source.text)) : undefined;
-  const sourcePosition = inlineSource && context ? context.bodyMarkdown.indexOf(inlineSource.text) : -1;
   return <main className="app-shell">
     <header className="site-header"><h1>Готовимся к ВПР</h1>
       <select aria-label="Класс" value={grade} onChange={e => { setGrade(e.target.value); setSubject(''); }}>
@@ -46,8 +45,7 @@ const App = observer(() => {
     {store.phase === 'ready' && item && q && type && <>
         <div data-testid="test-layout" className={context ? 'test-layout split' : 'test-layout full'}>
           {context && <article className="content-area" aria-label="Контекст задания"><h2>{context.title}</h2>
-            {inlineSource ? <><SafeMarkdown>{context.bodyMarkdown.slice(0, sourcePosition)}</SafeMarkdown><div ref={setSourceTarget} className="context-source" />
-              <SafeMarkdown>{context.bodyMarkdown.slice(sourcePosition + inlineSource.text.length)}</SafeMarkdown></> : <SafeMarkdown>{context.bodyMarkdown}</SafeMarkdown>}</article>}
+            <SafeMarkdown inlineSlot={inlineSource ? { text: inlineSource.text, mount: setSourceTarget } : undefined}>{context.bodyMarkdown}</SafeMarkdown></article>}
           <section aria-label="Задание и работа"><h3>Задание {q.number}</h3><SafeMarkdown>{q.promptMarkdown}</SafeMarkdown>
              <TaskEditor key={`${store.generation}/${q.id}`} kind={type.interactionKind} config={q.config} work={store.work.get(q.id)!}
                toolsTarget={hasTools ? toolsTarget : null} sourceTarget={inlineSource ? sourceTarget : null}

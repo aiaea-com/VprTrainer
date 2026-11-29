@@ -26,6 +26,10 @@ for (const width of [390, 768, 1440]) {
       await expect(tools.getByRole('button', { name, exact: true })).toBeVisible();
       await expect(tools.getByRole('button', { name, exact: true }).locator('svg')).toHaveCount(1);
     }
+    await page.getByRole('button', { name: 'Слово:', exact: false }).first().click();
+    await page.getByRole('button', { name: 'Поместить слово', exact: true }).click();
+    expect((await page.getByTestId('selected-word').boundingBox())!.height).toBeLessThan(30);
+    await expect(page.getByRole('article', { name: 'Контекст задания' }).locator('.safe-markdown p')).toHaveCount(3);
     const scroll = await page.getByTestId('test-layout').evaluate(layout => {
       const [context, work, tools] = [...layout.children] as HTMLElement[];
       const old = [work.scrollTop, tools.scrollTop]; context.scrollTop = 100;
@@ -58,6 +62,7 @@ test('letter endpoints and horizontal mouse range apply the selected morpheme to
   await page.getByRole('button', { name: 'Задание 5', exact: true }).click();
   const word = page.getByRole('button', { name: 'Слово:', exact: false }).first();
   await word.click(); await page.getByRole('button', { name: 'Поместить слово', exact: true }).click();
+  await expect(page.getByRole('article', { name: 'Контекст задания' }).locator('.safe-markdown p')).toHaveCount(3);
   await page.getByRole('button', { name: 'суффикс', exact: true }).click();
   const letters = page.locator('.annotated-word .letter');
   await letters.nth(1).click(); await letters.nth(2).click();

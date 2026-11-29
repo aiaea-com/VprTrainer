@@ -30,7 +30,9 @@ export function WordSelection({ context, selected, onChange, sourceTarget }: {
     onChange(selectWord(selected, ref, context));
     setPicked(undefined); setStatus('Слово помещено в рабочую область.');
   };
-  const sourceView = <div className="source-text" aria-label="Текст для выбора слов">
+  const SourceContainer = sourceTarget ? 'span' : 'div';
+  const SourceParagraph = sourceTarget ? 'span' : 'p';
+  const sourceView = <SourceContainer className="source-text" aria-label="Текст для выбора слов">
       {context.sources.filter(s => context.sourceIds.includes(s.id)).map(source => {
         const parts = []; let position = 0;
         for (const word of words(source)) {
@@ -78,9 +80,9 @@ export function WordSelection({ context, selected, onChange, sourceTarget }: {
           position = word.startUtf16 + word.lengthUtf16;
         }
         parts.push(source.text.slice(position));
-        return <p key={source.id}>{parts}</p>;
+        return <SourceParagraph key={source.id}>{parts}</SourceParagraph>;
       })}
-    </div>;
+    </SourceContainer>;
   return <div className="word-task">
     {sourceTarget ? createPortal(sourceView, sourceTarget) : sourceView}
     <section ref={workspace} className="drop-workspace" aria-label="Рабочая область"

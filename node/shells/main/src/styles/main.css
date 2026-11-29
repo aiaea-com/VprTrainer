@@ -30,6 +30,7 @@ h2, h3, legend { font-weight: 600; margin-bottom: .6rem; }
 .safe-markdown ul { list-style: disc; padding-left: 1.5rem; }
 .safe-markdown img { max-width: 100%; height: auto; }
 .source-text { margin: .5rem 0; font-size: 1.2rem; line-height: 1.9; }
+.context-source .source-text { margin: 0; font-size: inherit; line-height: inherit; }
 .word-token { cursor: grab; border: 0; padding: 0 .06em; margin: 0; display: inline; text-align: inherit; user-select: none; -webkit-user-select: none; touch-action: pan-y; }
 .word-token:hover, .word-token:focus-visible { background: #eaf1fc; }
 .drop-workspace { border-top: 1px solid #ccc; padding: .75rem 0; min-height: 7rem; }
@@ -61,5 +62,8 @@ summary { cursor: pointer; }
   .test-layout > aside { padding: .6rem .2rem; }
   .morpheme-tools { gap: .5rem; font-size: .75rem; }
   .morpheme-tools button { flex-basis: 100%; }
+  .morpheme-tools button span { font-size: .7rem; white-space: nowrap; }
+  .drop-workspace li > span { flex-basis: 100%; }
+  .drop-workspace li button { min-height: 2.75rem; min-width: 2.75rem; font-size: .875rem; }
   .source-text { font-size: 1rem; }
 }
