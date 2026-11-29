@@ -38,10 +38,10 @@ test('multiple selection preserves occurrence identity and duplicate no-op', () 
   assert.equal(source.text, '(17) Лиса, лиса! жёлто-зелёный а́ 𐐀 l’été.');
 });
 
-test('single selection replaces while invalid/forbidden sources do not mutate work', () => {
+test('single selection replaces; same-page sources are not filtered by the exercise source list', () => {
   const selected = selectWord([tokens[0]], tokens[1], { ...context, selectionMode: 'single' });
   assert.deepEqual(selected, [{ sourceId: 'source', startUtf16: tokens[1].startUtf16, lengthUtf16: 4 }]);
-  assert.deepEqual(selectWord(selected, tokens[2], { ...context, sourceIds: [] }), selected);
+  assert.equal(selectWord(selected, tokens[2], { ...context, sourceIds: [] }).length, 2);
 });
 
 test('reordering returns new lists and preserves boundary behavior', () => {
@@ -51,18 +51,19 @@ test('reordering returns new lists and preserves boundary behavior', () => {
   assert.deepEqual(moveWord(selected, 0, -1), selected);
 });
 
-test('only local current gestures may be dropped, once', () => {
+test('current page gestures may be dropped across editor instances, once, but not across generations', () => {
   const gesture = new WordGesture();
   const raw = gesture.begin(context, tokens[0])!;
   assert.ok(decodePayload(raw, context));
-  assert.equal(new WordGesture().drop(raw, context), undefined);
+  assert.ok(new WordGesture().drop(raw, { ...context, snapshotId: 'first/pair/noun' }));
+  gesture.begin(context, tokens[0]);
   assert.equal(gesture.drop(raw, { ...context, snapshotId: 'new-load' }), undefined);
   const fresh = gesture.begin(context, tokens[0])!;
   assert.ok(gesture.drop(fresh, context));
   assert.equal(gesture.drop(fresh, context), undefined);
 });
 
-test('foreign identities, wrong versions, fields, source spans and external HTML are rejected', () => {
+test('strict interoperable typed JSON rejects malformed/extra/oversize values and external HTML', () => {
   const gesture = new WordGesture();
   const raw = gesture.begin(context, tokens[0])!;
   const good = JSON.parse(raw);
@@ -71,7 +72,24 @@ test('foreign identities, wrong versions, fields, source spans and external HTML
     { ...good, startUtf16: 0 }, { ...good, sourceId: 'other' }, { ...good, extra: true }];
   for (const value of bad) assert.equal(decodePayload(JSON.stringify(value), context), undefined);
   assert.equal(decodePayload('<b>Лиса</b>', context), undefined);
-  assert.equal(decodePayload('x'.repeat(1025), context), undefined);
+  assert.equal(decodePayload('x'.repeat(8193), context), undefined);
   gesture.cancel();
   assert.equal(gesture.drop(raw, context), undefined);
+});
+
+test('all three string types and case variants are compatible; word destination only admits words', () => {
+  for (const [type, value] of [['string/word', 'СОЛНЕЧНЫЙ'], ['string/letter', 'а́'], ['string/sentence', 'Это предложение.']]) {
+    assert.ok(decodePayload(JSON.stringify({ type: type.toUpperCase(), value })));
+  }
+  for (const value of [{ type: 'string/letter', value: 'два' }, { type: 'string/word', value: 'два слова' },
+    { type: 'string/unknown', value: 'слово' }, { type: 'string/word', value: '' }]) {
+    assert.equal(decodePayload(JSON.stringify(value)), undefined);
+  }
+  const gesture = new WordGesture(); gesture.beginDocument(context);
+  const foreign = gesture.drop('{"type":"STRING/WORD","value":"СОЛНЕЧНЫЙ"}', context)!;
+  assert.equal(resolveWord(context.sources, foreign)?.text, 'СОЛНЕЧНЫЙ');
+  gesture.beginDocument(context);
+  assert.equal(gesture.drop('{"type":"string/letter","value":"а"}', context), undefined);
+  gesture.beginDocument(context);
+  assert.equal(resolveWord(context.sources, gesture.drop('{"type":"string/word","value":"ЛИСА"}', context)!)?.text, 'Лиса');
 });

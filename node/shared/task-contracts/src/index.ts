@@ -14,13 +14,13 @@ export interface TokenRef {
   readonly sourceId: string;
   readonly startUtf16: number;
   readonly lengthUtf16: number;
+  /** Page-only value when the drag did not originate in a canonical text source. */
+  readonly value?: string;
 }
 
-export interface WordPayload extends TokenRef {
-  readonly version: 1;
-  readonly testId: string;
-  readonly questionId: string;
-  readonly questionTypeId: string;
+export interface WordPayload {
+  readonly type: 'string/word' | 'string/letter' | 'string/sentence';
+  readonly value: string;
 }
 
 export interface WordTaskContext {
@@ -35,4 +35,6 @@ export interface WordTaskContext {
 }
 
 export const sameToken = (a: TokenRef, b: TokenRef): boolean =>
-  a.sourceId === b.sourceId && a.startUtf16 === b.startUtf16 && a.lengthUtf16 === b.lengthUtf16;
+  a.value !== undefined || b.value !== undefined
+    ? a.value?.normalize('NFC').toLocaleLowerCase('ru') === b.value?.normalize('NFC').toLocaleLowerCase('ru')
+    : a.sourceId === b.sourceId && a.startUtf16 === b.startUtf16 && a.lengthUtf16 === b.lengthUtf16;

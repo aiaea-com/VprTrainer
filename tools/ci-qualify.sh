@@ -4,7 +4,7 @@ set -euo pipefail
 [[ $(id -u) != 0 ]]
 [[ ${GITHUB_REPOSITORY:-} == aiaea-com/VprTrainer ]]
 [[ ${GITHUB_EVENT_NAME:-} == push || ${GITHUB_EVENT_NAME:-} == workflow_dispatch ]]
-[[ ${GITHUB_REF:-} == refs/heads/main || ${GITHUB_REF:-} == refs/heads/feature/plan-0037-yy-vprtrainer-school-testing-site || ${GITHUB_REF:-} == refs/tags/v0.1.0 ]]
+[[ ${GITHUB_REF:-} == refs/heads/* || ${GITHUB_REF:-} == refs/tags/v0.1.0 || ${GITHUB_REF:-} == refs/tags/v0.1.1 ]]
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$root"
 state=$(mktemp -d "${RUNNER_TEMP:?}/vpr-qualify.XXXXXXXX")
@@ -45,8 +45,9 @@ tar -xJf "$state/node.tar.xz" -C "$state"
 export PATH="$state/node-v26.13.1-linux-x64/bin:$PATH"
 export PLAYWRIGHT_BROWSERS_PATH="$state/browsers" TMPDIR="$state"
 [[ $(node --version) == v26.13.1 && $(pnpm --version) == 12.23.0 ]]
-(cd dotnet && dotnet restore VprTrainer.slnx --locked-mode --configfile "$state/NuGet.Config")
-(cd dotnet && dotnet test VprTrainer.slnx -c Release --no-restore --verbosity minimal)
+# Keep MSBuild in one process in the bounded ARC job; do not spawn child nodes.
+(cd dotnet && dotnet restore VprTrainer.slnx --locked-mode -m:1 --configfile "$state/NuGet.Config")
+(cd dotnet && dotnet test VprTrainer.slnx -c Release --no-restore -m:1 --verbosity minimal)
 python3 tools/test-publication.py -v
 (cd node && pnpm install --frozen-lockfile && pnpm test && pnpm build)
 (cd node && pnpm --filter @vprtrainer/main-e2e exec playwright install chromium --only-shell && pnpm test:e2e)

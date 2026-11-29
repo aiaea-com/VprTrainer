@@ -17,6 +17,10 @@ export function words(source: TextSource): WordToken[] {
 }
 
 export function resolveWord(sources: readonly TextSource[], ref: TokenRef): WordToken | undefined {
+  if (ref.sourceId === '@page' && ref.value && ref.startUtf16 === 0 && ref.lengthUtf16 === ref.value.length
+    && ref.value.length <= 4096 && /^\p{L}[\p{L}\p{M}]*(?:[-'’]\p{L}[\p{L}\p{M}]*)*$/u.test(ref.value)) {
+    return { ...ref, text: ref.value };
+  }
   if (!Number.isSafeInteger(ref.startUtf16) || !Number.isSafeInteger(ref.lengthUtf16)
     || ref.startUtf16 < 0 || ref.lengthUtf16 <= 0) return;
   const source = sources.find(s => s.id === ref.sourceId);

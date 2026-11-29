@@ -35,8 +35,16 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open http://127.0.0.1:5173/ (default test `rainbow`). Vite proxies `/api` and `/health`
-to the API. `?test=<id>` selects a public test; unknown IDs do not fall back.
+Open http://127.0.0.1:5173/ for the Russian introduction; no test is implicitly
+selected. Choose a program or open `/workshops/ru-ru/grade4/russian/trainings/1`
+(`1`–`8` follow the approved publication order). React Navigation's router package
+and the DOM History adapter keep selections, links and Back/Forward synchronized.
+Vite proxies `/api` and `/health` to the API. Legacy `?test=<id>` links remain
+supported; known publication IDs canonicalize to training paths, unknown IDs do not fall back.
+Normal program navigation groups rainbow/road as `Пробный тест`; the other six
+visible titles and `И многое другое по подписке...` open `/account/subscribe`
+(`Оформление подписки`, `Уже скоро`). This is a coming-soon navigation teaser,
+not billing or enforced entitlement: explicit test URLs/API/resources are unchanged.
 Development-only `?fixture=word-selection` retains the isolated first-module fixture.
 
 ```bash
@@ -49,6 +57,17 @@ pnpm test:e2e
 Browser tests start their own API/Vite servers and refuse an occupied port. No
 browser/server state is persisted. Markdown disables raw HTML, active links and
 remote images; only bounded inline PNG diagrams are allowed.
+
+Desktop qualification uses Chromium; mobile targets Android Chrome/Edge with
+Chromium touch/viewport automation and separately attributed real-device feedback.
+iOS/Safari are unverified and may have problems. On mobile, portrait suggests
+rotation; landscape offers a header fullscreen-entry button where supported.
+Mobile has no fullscreen-exit button: portrait rotation exits. Desktop entry and
+exit both live in the header. Fullscreen is optional, never auto-entered or
+orientation-locked, and native browser/OS exit is respected on both profiles.
+Drag payloads are page-local JSON `{type,value}` (string/word, string/letter,
+string/sentence). Word editors accept any same-page word, not just an expected
+answer/source component; other payload types are not silently treated as words.
 
 ## Qualified payload and CI
 
@@ -66,7 +85,8 @@ artifact containing only the approved publication payload. Credentials are priva
 files removed at job exit. The authored profile/export is tested with the actual
 production reader/API, admitting all eight tests and rejecting `demo`. Trusted
 Plan0037 pushes publish source-SHA-named Temp archives, main pushes Dev, and only
-the exact main-commit `v0.1.0` tag may publish Prod. Publication refuses occupied
+the explicitly selected main-commit tags `v0.1.0` and `v0.1.1` may publish Prod
+(next patch selected here: `v0.1.1`). Publication refuses occupied
 destinations, performs one PUT and verifies readback; no overwrite/retry. No local
 Prod upload, account/permission change, Kubernetes secret, image build or automatic
 website deployment is part of this workflow. Runtime init separately checks

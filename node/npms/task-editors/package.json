@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "exports": { ".": "./src/index.tsx" },
-  "peerDependencies": { "react": "^19.3.1" },
+  "peerDependencies": { "react": "^19.3.1", "react-dom": "^19.3.1" },
   "dependencies": {
     "@vprtrainer/task-contracts": "workspace:*",
     "@vprtrainer/text-source": "workspace:*",

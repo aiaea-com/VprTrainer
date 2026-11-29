@@ -16,6 +16,7 @@ export class TestStore {
   get context() { const q = this.active; return q?.showContext ? this.item?.contexts.find(c => c.id === q.contextId) : undefined; }
   navigate(id: string) { if (this.item?.questions.some(q => q.id === id)) this.activeId = id; }
   change(id: string, value: TaskWork) { if (id === this.activeId && this.work.has(id)) this.work.set(id, value); }
+  clear() { this.controller?.abort(); ++this.generation; this.item = null; this.activeId = ''; this.work.clear(); this.error = ''; }
   async load(testId = 'demo') {
     this.controller?.abort();
     const generation = ++this.generation, controller = new AbortController(); this.controller = controller;
