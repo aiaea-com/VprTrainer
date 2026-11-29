@@ -8,9 +8,9 @@ set -euo pipefail
 case ${GITHUB_REF:-} in
   refs/heads/main)
     repository=raw-dev-hosted
-    version="0.1.1-dev%2B${GITHUB_SHA:?}"
+    version="0.1.2-dev%2B${GITHUB_SHA:?}"
     ;;
-  refs/tags/v0.1.0|refs/tags/v0.1.1)
+  refs/tags/v0.1.0|refs/tags/v0.1.1|refs/tags/v0.1.2)
     [[ ${GITHUB_EVENT_NAME:-} == push ]]
     repository=raw-prod-hosted
     version=${GITHUB_REF#refs/tags/v}
@@ -21,7 +21,7 @@ case ${GITHUB_REF:-} in
     ;;
   refs/heads/*)
     repository=raw-temp-hosted
-    version="0.1.1-feature%2B${GITHUB_SHA:?}"
+    version="0.1.2-feature%2B${GITHUB_SHA:?}"
     ;;
   *) echo 'Unselected source/publication route.' >&2; exit 1 ;;
 esac
