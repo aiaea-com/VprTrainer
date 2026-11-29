@@ -71,6 +71,17 @@ answer/source component; other payload types are not silently treated as words.
 
 ## Qualified payload and CI
 
+`pnpm build` emits content-hashed JS/CSS/imported assets and `.vite/manifest.json`,
+then checks the actual output and changed-content invalidation. The ASP.NET host
+serves SPA HTML at `/`, `/index.html` and deep links with `Cache-Control: no-cache`
+and a strong SHA256 ETag over its exact bytes. `HEAD /index.html` returns the same
+ETag/length as GET without a body; GET/HEAD with matching `If-None-Match` returns304.
+Unchanged HTML keeps its ETag, even across builds. Only manifest-listed assets
+receive `public, max-age=31536000, immutable`; copied `public/` files, API, health
+and errors retain `no-store`. Vite's development server is not the production
+cache contract. No background update polling or forced page reload is introduced.
+Old hashed assets are not retained across deployments by these headers alone.
+
 After clean source publication and the locked build/tests, run
 `bash tools/publish-payload.sh` from the repository root. It creates an isolated
 API+resources+SPA payload under ignored `bin/payloads/`, with clean source SHA,
