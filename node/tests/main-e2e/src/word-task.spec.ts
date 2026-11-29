@@ -8,7 +8,7 @@ test('native word drag, source preservation, duplicates, keyboard place and F5 r
       original.call(this, image, x, y);
     };
   });
-  await page.goto('/');
+  await page.goto('/?fixture=word-selection');
   const source = page.getByLabel('Текст для выбора слов');
   const before = await source.innerText();
   const word = page.getByRole('button', { name: 'Слово: Лиса', exact: true }).first();
@@ -35,7 +35,7 @@ test('native word drag, source preservation, duplicates, keyboard place and F5 r
 });
 
 test('single selection replaces; foreign and stale drops cannot change work', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?fixture=word-selection');
   await page.getByLabel('Режим выбора').selectOption('single');
   const workspace = page.getByRole('region', { name: 'Рабочая область' });
   await page.getByRole('button', { name: 'Слово: книгу', exact: true }).dragTo(workspace);

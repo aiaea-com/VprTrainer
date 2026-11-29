@@ -3,9 +3,11 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "exports": { "./api": "./src/api/complete-test.ts", "./state": "./src/state/TestStore.ts" },
   "scripts": { "dev": "vite --host 127.0.0.1", "build": "vite build" },
   "dependencies": {
     "@vprtrainer/task-contracts": "workspace:*",
+    "@vprtrainer/task-editors": "workspace:*",
     "@vprtrainer/word-selection": "workspace:*",
     "@vprtrainer/ui": "workspace:*",
     "react": "19.3.1",

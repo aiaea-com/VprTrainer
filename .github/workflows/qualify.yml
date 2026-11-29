@@ -1,0 +1,45 @@
+name: Qualify Complete Test Source
+
+on:
+  push:
+    branches: [main, feature/plan-0037-yy-vprtrainer-school-testing-site]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vpr-qualification-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  qualify:
+    if: >-
+      github.repository == 'aiaea-com/VprTrainer' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/plan-0037-yy-vprtrainer-school-testing-site')
+    runs-on: aiaea
+    timeout-minutes: 15
+    container:
+      image: darthjurassic/workspace:0.1.4@sha256:5c33e0eaf4d4d526e14fbb0ecf19672f82d2b40fa7c68f4fb495efd6390d28d2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Locked build, API/unit/browser tests and synthetic payload
+        id: payload
+        shell: bash
+        env:
+          NEXUS_BASEURL: ${{ vars.NEXUS_BASEURL }}
+          NEXUS_CI_USERNAME: ${{ vars.NEXUS_CI_USERNAME }}
+          NEXUS_CI_PASSWORD: ${{ secrets.NEXUS_CI_PASSWORD }}
+        run: bash tools/ci-qualify.sh
+      - name: Retain qualified synthetic payload and checksum
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: synthetic-vprtrainer-${{ github.sha }}
+          path: |
+            ${{ steps.payload.outputs.archive }}
+            ${{ steps.payload.outputs.checksum }}
+          if-no-files-found: error
+          retention-days: 7

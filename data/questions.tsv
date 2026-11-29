@@ -1,0 +1,9 @@
+TestId	Id	Number	CategoryId	QuestionTypeId	PromptMarkdown	ShowContext	ContextId	ConfigJson
+demo	q1	1	language	stress	Поставьте ударение в словах. Правильность не проверяется.	false		""
+demo	q2	2	language	selection	Выберите одно слово из предложения.	false		""
+demo	q3	3	language	text	Напишите, что вы представили, читая текст.	true	garden	""
+demo	q4	4	language	outline	Составьте план из трёх пунктов.	true	garden	""
+demo	q5	5	language	morpheme	Выберите слово из второго предложения и обозначьте его части.	true	garden	""
+demo	q6	6	language	noun	Выберите существительные и разберите одно из них.	true	garden	""
+demo	q7	7	language	pairs	Составьте пары прилагательное–существительное и разберите одну пару.	true	garden	""
+demo	q8	8	language	selection	Выберите несколько слов из первого предложения.	true	garden	""

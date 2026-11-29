@@ -1,0 +1,4 @@
+TestId	Id	OwnerKind	OwnerId	SentenceNumber	Text
+demo	garden1	context	garden	1	Утром маленькая птица прилетела в тихий сад.
+demo	garden2	context	garden	2	Садовник бережно поливал молодые деревья.
+demo	local	question	q2		Тёплый ветер качает ветви.

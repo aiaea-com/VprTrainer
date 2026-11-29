@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="shared/VprTrainer.Data/VprTrainer.Data.csproj" />
+  <Project Path="launchers/VprTrainer.Api/VprTrainer.Api.csproj" />
+  <Project Path="tests/VprTrainer.Tests/VprTrainer.Tests.csproj" />
+</Solution>
