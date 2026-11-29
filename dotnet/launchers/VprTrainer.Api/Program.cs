@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using VprTrainer.Data;
+using VprTrainer.Api;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel(options => {
@@ -13,9 +14,12 @@ builder.Services.AddDbContextFactory<CorpusDb>(options => options.UseInMemoryDat
 builder.Services.AddSingleton<CorpusState>();
 builder.Services.AddHostedService<CorpusStartup>();
 var app = builder.Build();
+var spa = new SpaFiles(app.Environment.WebRootFileProvider);
 app.UseExceptionHandler();
 app.Use(async (context, next) => {
     context.Response.Headers.CacheControl = "no-store";
+    if (context.Request.Path.StartsWithSegments("/api") && spa.VersionTag is { } versionTag)
+        context.Response.OnStarting(() => { context.Response.Headers.ETag = versionTag; return Task.CompletedTask; });
     await next();
 });
 app.MapGet("/health/live", () => Results.Ok(new { status = "live" }));
@@ -41,9 +45,15 @@ app.MapGet("/api/tests/{testId}", async (string testId, HttpContext context, Cor
 app.MapMethods("/api/tests/{testId}", ["POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"],
     () => Results.Problem(statusCode:405, title:"Method not allowed"));
 app.Map("/api/{**path}", () => Results.Problem(statusCode:404, title:"API route not found"));
-app.UseDefaultFiles();
-app.UseStaticFiles();
-app.MapFallbackToFile("index.html");
+app.UseStaticFiles(new StaticFileOptions {
+    OnPrepareResponse = response => {
+        if (spa.IsImmutableAsset(response.Context.Request.Path))
+            response.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+    }
+});
+app.MapMethods("/", ["GET", "HEAD"], (HttpContext context) => spa.Index(context));
+app.MapMethods("/index.html", ["GET", "HEAD"], (HttpContext context) => spa.Index(context));
+app.MapFallback(context => spa.Index(context).ExecuteAsync(context));
 app.Run();
 
 public partial class Program;

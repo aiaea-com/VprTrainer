@@ -4,7 +4,7 @@ set -euo pipefail
 [[ $(id -u) != 0 ]]
 [[ ${GITHUB_REPOSITORY:-} == aiaea-com/VprTrainer ]]
 [[ ${GITHUB_EVENT_NAME:-} == push || ${GITHUB_EVENT_NAME:-} == workflow_dispatch ]]
-[[ ${GITHUB_REF:-} == refs/heads/* || ${GITHUB_REF:-} == refs/tags/v0.1.0 || ${GITHUB_REF:-} == refs/tags/v0.1.1 ]]
+[[ ${GITHUB_REF:-} == refs/heads/* || ${GITHUB_REF:-} == refs/tags/v0.1.0 || ${GITHUB_REF:-} == refs/tags/v0.1.1 || ${GITHUB_REF:-} == refs/tags/v0.1.2 ]]
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$root"
 state=$(mktemp -d "${RUNNER_TEMP:?}/vpr-qualify.XXXXXXXX")

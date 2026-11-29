@@ -1,4 +1,5 @@
 import type { CompleteTest } from '@vprtrainer/task-contracts';
+import { fetchApi } from './transport.ts';
 
 const encoder = new TextEncoder();
 const idPattern = /^[a-z0-9][a-z0-9-]{0,63}$/;
@@ -102,7 +103,7 @@ export function admitTest(value: unknown): CompleteTest {
 
 export async function fetchTest(testId: string, signal: AbortSignal): Promise<CompleteTest> {
   id(testId);
-  const response = await fetch(`/api/tests/${encodeURIComponent(testId)}`, {
+  const response = await fetchApi(`/api/tests/${encodeURIComponent(testId)}`, {
     signal, cache: 'no-store', credentials: 'omit', redirect: 'error', headers: { Accept: 'application/json' },
   });
   if (!response.ok) throw new Error(response.status === 503 ? 'Тест пока недоступен. Попробуйте ещё раз.' : `Не удалось загрузить тест (${response.status}).`);

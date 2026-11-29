@@ -71,6 +71,29 @@ answer/source component; other payload types are not silently treated as words.
 
 ## Qualified payload and CI
 
+`pnpm build` emits content-hashed JS/CSS/imported assets and `.vite/manifest.json`,
+then checks the actual output and changed-content invalidation. The ASP.NET host
+serves SPA HTML at `/`, `/index.html` and deep links with `Cache-Control: no-cache`
+and a strong ETag containing the full source Git commit SHA. Vite embeds that same
+SHA in the script and `spa-build.json`; clean publication rejects stale builds.
+One immutable production build per commit is required. `HEAD /index.html` returns the same
+ETag/length as GET without a body; GET/HEAD with matching `If-None-Match` returns304.
+The same commit keeps its ETag; a new commit changes it. Only manifest-listed assets
+receive `public, max-age=31536000, immutable`; copied `public/` files, API, health
+and errors retain `no-store`. Vite's development server is not the production
+cache contract. Startup makes one bounded HEAD comparison; every application API
+response is checked by the shared transport. API responses also carry the same
+commit ETag as a release marker, remain no-store and never implement conditional304.
+The client version state is exposed as
+`document.documentElement.dataset.spaCommit` and `.spaUpdate` (`current`, `available`,
+`unknown`). A valid mismatch triggers a full page reload, intentionally losing
+unsaved answers. A sessionStorage guard limits reloads to once per target and at
+most once per minute across targets. Missing/malformed tags and network failures
+never trigger reload. Blocked storage suppresses automatic reload. Later valid
+API observations supersede pending startup checks. No navigation HEADs or timer
+polling are added; answers otherwise remain memory-only.
+Old hashed assets are not retained across deployments by these headers alone.
+
 After clean source publication and the locked build/tests, run
 `bash tools/publish-payload.sh` from the repository root. It creates an isolated
 API+resources+SPA payload under ignored `bin/payloads/`, with clean source SHA,
@@ -85,8 +108,8 @@ artifact containing only the approved publication payload. Credentials are priva
 files removed at job exit. The authored profile/export is tested with the actual
 production reader/API, admitting all eight tests and rejecting `demo`. Trusted
 Plan0037 pushes publish source-SHA-named Temp archives, main pushes Dev, and only
-the explicitly selected main-commit tags `v0.1.0` and `v0.1.1` may publish Prod
-(next patch selected here: `v0.1.1`). Publication refuses occupied
+the explicitly selected main-commit tags `v0.1.0`, `v0.1.1` and `v0.1.2` may publish Prod
+(next patch selected here: `v0.1.2`). Publication refuses occupied
 destinations, performs one PUT and verifies readback; no overwrite/retry. No local
 Prod upload, account/permission change, Kubernetes secret, image build or automatic
 website deployment is part of this workflow. Runtime init separately checks

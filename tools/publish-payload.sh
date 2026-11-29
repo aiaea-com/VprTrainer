@@ -13,6 +13,14 @@ fi
 [[ $(node --version) == v26.13.1 && $(pnpm --version) == 12.23.0 ]]
 [[ $(cd dotnet && dotnet --version) == 10.0.401 ]]
 [[ -f node/shells/main/dist/index.html ]] || { echo 'Build the frontend first.' >&2; exit 1; }
+python3 - "$commit" <<'PY'
+import json,pathlib,sys
+dist=pathlib.Path('node/shells/main/dist')
+commit=sys.argv[1]
+assert json.loads((dist/'spa-build.json').read_text()) == {'sourceCommit':commit}, 'Stale SPA build identity'
+manifest=json.loads((dist/'.vite/manifest.json').read_text())
+assert commit.encode() in (dist/manifest['index.html']['file']).read_bytes(), 'SPA script identity mismatch'
+PY
 base="$root/dotnet/launchers/VprTrainer.Api/bin/payloads"
 mkdir -p "$base"
 payload=$(mktemp -d "$base/payload.XXXXXXXX")
