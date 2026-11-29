@@ -110,9 +110,12 @@ test('mobile fullscreen uses a button, native exit is respected, portrait exits 
   await page.locator('.letter-word').first().getByRole('button').nth(1).tap();
   await page.setViewportSize({ width: 850, height: 390 });
   await expect(page.getByText('Для удобства поверните устройство горизонтально')).toHaveCount(0);
-  const enter = page.getByRole('button', { name: 'На весь экран', exact: true });
+  const enter = page.locator('.site-header').getByRole('button', { name: 'На весь экран', exact: true });
   await expect(enter).toBeVisible(); expect(await page.evaluate(() => !!document.fullscreenElement)).toBe(false);
+  await expect(page.locator('.mobile-display')).toHaveCount(0);
   await enter.click(); await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true);
+  await expect(page.getByRole('button', { name: 'Выйти из полноэкранного режима', exact: true })).toHaveCount(0);
+  await expect(enter).toHaveCount(0);
   await page.evaluate(() => document.exitFullscreen());
   await expect(enter).toBeVisible(); expect(await page.evaluate(() => !!document.fullscreenElement)).toBe(false);
   await enter.click(); await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true);
@@ -125,8 +128,9 @@ test('mobile fullscreen uses a button, native exit is respected, portrait exits 
   await context.close();
 });
 
-test('denied fullscreen and unsupported APIs preserve ordinary mobile page; desktop has no mobile control', async ({ browser, page }) => {
-  await page.goto(first); await expect(page.getByLabel('Режим экрана')).toHaveCount(0);
+test('denied fullscreen and unsupported APIs preserve ordinary mobile page; desktop has no rotation hint', async ({ browser, page }) => {
+  await page.goto(first); await expect(page.locator('.mobile-display')).toHaveCount(0);
+  await expect(page.locator('.site-header').getByRole('button', { name: 'На весь экран', exact: true })).toBeVisible();
   const context = await browser.newContext({ viewport: { width: 850, height: 390 }, hasTouch: true, isMobile: true });
   const mobile = await context.newPage();
   await mobile.addInitScript(() => { Element.prototype.requestFullscreen = () => Promise.reject(new Error('Denied')); });
@@ -138,4 +142,28 @@ test('denied fullscreen and unsupported APIs preserve ordinary mobile page; desk
   await expect(mobile.getByText('Полноэкранный режим недоступен в этом браузере.')).toBeVisible();
   await expect(mobile.locator('.letter-word').first()).toBeVisible();
   await context.close();
+});
+
+test('desktop fullscreen entry and exit stay in the header; portrait resizing does not force exit', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1440, height: 900 }); await page.goto(first);
+  const header = page.locator('.site-header');
+  const enter = header.getByRole('button', { name: 'На весь экран', exact: true });
+  const exit = header.getByRole('button', { name: 'Выйти из полноэкранного режима', exact: true });
+  await expect(enter).toBeVisible(); await expect(page.locator('.mobile-display')).toHaveCount(0);
+  await page.locator('.letter-word').first().getByRole('button').nth(1).click();
+  await enter.click(); await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true);
+  await expect(exit).toBeVisible(); await expect(enter).toHaveCount(0);
+  const titleBox = await header.getByRole('heading', { name: 'Готовимся к ВПР' }).boundingBox();
+  const exitBox = await exit.boundingBox();
+  expect(Math.abs(titleBox!.y + titleBox!.height / 2 - exitBox!.y - exitBox!.height / 2)).toBeLessThan(2);
+  const session = await context.newCDPSession(page);
+  await session.send('Emulation.setDeviceMetricsOverride', { width: 600, height: 900, deviceScaleFactor: 1, mobile: false,
+    screenOrientation: { type: 'portraitPrimary', angle: 0 } });
+  await expect(exit).toBeVisible(); expect(await page.evaluate(() => !!document.fullscreenElement)).toBe(true);
+  await exit.click(); await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(false);
+  await expect(enter).toBeVisible();
+  await expect(page.locator('.letter-word').first().locator('[aria-pressed="true"]')).toHaveCount(1);
+  await enter.click(); await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true);
+  await page.evaluate(() => document.exitFullscreen());
+  await expect(enter).toBeVisible(); expect(await page.evaluate(() => !!document.fullscreenElement)).toBe(false);
 });

@@ -61,8 +61,10 @@ remote images; only bounded inline PNG diagrams are allowed.
 Desktop qualification uses Chromium; mobile targets Android Chrome/Edge with
 Chromium touch/viewport automation and separately attributed real-device feedback.
 iOS/Safari are unverified and may have problems. On mobile, portrait suggests
-rotation; landscape offers a fullscreen button where supported. Fullscreen is
-optional, never auto-entered or orientation-locked, and normal exit is respected.
+rotation; landscape offers a header fullscreen-entry button where supported.
+Mobile has no fullscreen-exit button: portrait rotation exits. Desktop entry and
+exit both live in the header. Fullscreen is optional, never auto-entered or
+orientation-locked, and native browser/OS exit is respected on both profiles.
 Drag payloads are page-local JSON `{type,value}` (string/word, string/letter,
 string/sentence). Word editors accept any same-page word, not just an expected
 answer/source component; other payload types are not silently treated as words.

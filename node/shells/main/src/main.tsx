@@ -19,6 +19,7 @@ const App = observer(() => {
   const testId = route.testId ?? (path === '/' && legacyId ? legacyId : undefined);
   const grade = testId ? '4' : route.grade, subject = testId ? 'ru' : route.subject;
   const [toolsTarget, setToolsTarget] = useState<HTMLElement | null>(null);
+  const [fullscreenTarget, setFullscreenTarget] = useState<HTMLElement | null>(null);
   useEffect(() => { if (testId) void store.load(testId); else store.clear(); }, [testId]);
   const q = store.active, item = store.item, context = store.context;
   const type = item?.questionTypes.find(t => t.id === q?.questionTypeId);
@@ -47,8 +48,9 @@ const App = observer(() => {
       {testId && item && <nav aria-label="Задания">{item.questions.map(question => <button type="button" key={question.id}
         aria-label={`Задание ${question.number}`} aria-current={q?.id === question.id ? 'step' : undefined}
         onClick={() => store.navigate(question.id)}>{question.number}</button>)}</nav>}
+      <span className="fullscreen-controls" ref={setFullscreenTarget} aria-label="Режим экрана" />
     </header>
-    <MobileFullscreen />
+    <MobileFullscreen headerTarget={fullscreenTarget} />
     {!testId && <section className="landing" aria-label={subscription ? 'Оформление подписки' : 'Выбор тренировки'}>
       {subscription ? <><h2>Оформление подписки</h2><p>Уже скоро</p></>
         : route.missing ? <><h2>Страница не найдена</h2><p>Такой тренировки пока нет. Выберите доступную программу.</p></>
