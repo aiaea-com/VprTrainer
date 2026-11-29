@@ -38,15 +38,16 @@ for (const [id, title] of passages) {
   });
 }
 
-test('default is approved rainbow and changing text starts fresh work', async ({ page }) => {
+test('landing selects an explicit approved training and changing text starts fresh work', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Готовимся к ВПР', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Задание 3', exact: true }).click();
-  await page.getByRole('textbox', { name: 'Основная мысль текста' }).fill('Временная работа');
   await page.getByRole('combobox', { name: 'Класс', exact: true }).selectOption('4');
   await page.getByRole('combobox', { name: 'Предмет', exact: true }).selectOption('ru');
+  await page.getByRole('combobox', { name: 'Программа', exact: true }).selectOption('rainbow');
+  await page.getByRole('button', { name: 'Задание 3', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Основная мысль текста' }).fill('Временная работа');
   await page.getByRole('combobox', { name: 'Программа', exact: true }).selectOption('fog');
-  await expect(page).toHaveURL(/test=fog/);
+  await expect(page).toHaveURL(/trainings\/2$/);
   await page.getByRole('button', { name: 'Задание 3', exact: true }).click();
   await expect(page.getByRole('textbox', { name: 'Основная мысль текста' })).toHaveValue('');
 });

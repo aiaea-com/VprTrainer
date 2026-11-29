@@ -1,5 +1,5 @@
 import { observer } from 'mobx-react-lite';
-import { WordSelection } from '@vprtrainer/word-selection';
+import { PageDrag, WordSelection } from '@vprtrainer/word-selection';
 import { Panel } from '@vprtrainer/ui';
 import { WordFixtureStore } from './state/WordFixtureStore.ts';
 const store = new WordFixtureStore();
@@ -13,7 +13,7 @@ export const WordFixture = observer(() => <main className="mx-auto max-w-5xl spa
       <option value="multiple">Несколько слов</option><option value="single">Одно слово</option>
     </select></label>
     <button type="button" onClick={store.reset}>Начать заново</button>
-    <WordSelection key={store.context.snapshotId} context={store.context} selected={store.selected} onChange={store.change} />
+    <PageDrag key={store.context.snapshotId} context={store.context}><WordSelection context={store.context} selected={store.selected} onChange={store.change} /></PageDrag>
   </Panel>
   <p>Работа хранится только в памяти страницы. Обновление страницы удалит её.</p>
 </main>);

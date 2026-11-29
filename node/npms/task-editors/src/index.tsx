@@ -35,10 +35,10 @@ export function TaskEditor({ kind, config, context, work, onChange, toolsTarget,
   if (kind === 'outline') return <div>{config.labels!.map((label, i) => <label key={i}>{label}
     <textarea aria-label={label} value={work.lines[i]} onChange={e => change({ lines: work.lines.map((line, j) => i === j ? e.target.value : line) })} /></label>)}</div>;
   if (kind === 'word-stress') return <div aria-label="Ударение">{config.words!.map(word => {
-    return <p key={word.id} className="letter-word" aria-label={word.text}>{[...new Intl.Segmenter('ru', { granularity: 'grapheme' }).segment(word.text)].map(({ segment: char, index: position }) => {
+    return <p key={word.id} className="letter-word" aria-label={word.text}>{[...new Intl.Segmenter('ru', { granularity: 'grapheme' }).segment(word.text.replace(/\u0301/g, ''))].map(({ segment: char, index: position }) => {
       return <button type="button" key={position} aria-label={`${word.text}: ${char}, позиция ${position + 1}`}
         aria-pressed={work.stresses[word.id] === position} className="letter"
-        onClick={() => change({ stresses: { ...work.stresses, [word.id]: position } })}>{char.replace(/\u0301/g, '')}{work.stresses[word.id] === position ? '\u0301' : ''}</button>;
+        onClick={() => change({ stresses: { ...work.stresses, [word.id]: position } })}>{char + (work.stresses[word.id] === position ? '\u0301' : '')}</button>;
     })}</p>;
   })}</div>;
   if (kind === 'word-selection') return <WordSelection context={context} sourceTarget={sourceTarget} selected={work.selected} onChange={selected => change({ selected })} />;

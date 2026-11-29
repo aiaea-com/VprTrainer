@@ -6,6 +6,7 @@
   "exports": { "./api": "./src/api/complete-test.ts", "./state": "./src/state/TestStore.ts" },
   "scripts": { "dev": "vite --host 127.0.0.1", "build": "vite build" },
   "dependencies": {
+    "@react-navigation/routers": "7.6.6",
     "@vprtrainer/task-contracts": "workspace:*",
     "@vprtrainer/task-editors": "workspace:*",
     "@vprtrainer/word-selection": "workspace:*",

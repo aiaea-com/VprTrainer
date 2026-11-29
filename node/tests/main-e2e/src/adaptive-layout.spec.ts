@@ -47,6 +47,8 @@ test('grade-dependent placeholders and Unicode accents on independent words', as
   await page.getByRole('combobox', { name: 'Класс', exact: true }).selectOption('4');
   await page.getByRole('combobox', { name: 'Предмет', exact: true }).selectOption('ru');
   await expect(page.getByRole('combobox', { name: 'Программа', exact: true })).toBeEnabled();
+  await expect(page.getByTestId('test-layout')).toHaveCount(0);
+  await page.getByRole('combobox', { name: 'Программа', exact: true }).selectOption('rainbow');
   const words = page.locator('.letter-word');
   const letters = words.first().getByRole('button');
   await letters.nth(0).click(); await expect(letters.nth(0)).toContainText('\u0301');

@@ -35,12 +35,12 @@ test('real complete test word selection and morpheme grapheme range tools', asyn
   await page.getByRole('button', { name: 'Слово: Тёплый', exact: true }).dragTo(page.getByRole('region', { name: 'Рабочая область' }));
   await expect(page.getByTestId('selected-word')).toHaveText(['Тёплый']);
   await page.getByRole('button', { name: 'Задание 5', exact: true }).click();
-  await page.getByRole('button', { name: 'Слово: Садовник', exact: true }).click();
+  await page.getByRole('button', { name: 'Слово: Садовник', exact: true }).first().click();
   await page.getByRole('button', { name: 'Поместить слово', exact: true }).click();
   await page.getByRole('button', { name: 'корень', exact: true }).click();
   await page.getByRole('button', { name: 'Отметить: корень', exact: true }).click();
   await expect(page.getByText('Корень: Садовник', { exact: false })).toBeVisible();
-  await page.getByRole('button', { name: 'Слово: Садовник', exact: true }).click();
+  await page.getByRole('article').getByRole('button', { name: 'Слово: Садовник', exact: true }).first().click();
   await page.getByRole('button', { name: 'Поместить слово', exact: true }).click();
   await expect(page.getByText('Корень: Садовник', { exact: false })).toBeVisible();
   await page.getByLabel('Начало части слова').selectOption('8');
@@ -68,10 +68,10 @@ test('noun target change clears features and pair slots support independent word
   const adjective = page.getByRole('region', { name: 'Прилагательное 1', exact: true });
   const noun = page.getByRole('region', { name: 'Существительное 1', exact: true });
   await adjective.evaluate(element => element.scrollIntoView({ block: 'start' }));
-  await adjective.getByRole('button', { name: 'Слово: маленькая', exact: true }).dragTo(adjective.getByRole('region', { name: 'Рабочая область' }));
+  await page.getByRole('article').getByRole('button', { name: 'Слово: маленькая', exact: true }).dragTo(adjective.getByRole('region', { name: 'Рабочая область' }));
   await expect(adjective.getByTestId('selected-word')).toHaveText(['маленькая']);
   await noun.evaluate(element => element.scrollIntoView({ block: 'start' }));
-  await noun.getByRole('button', { name: 'Слово: птица', exact: true }).dragTo(noun.getByRole('region', { name: 'Рабочая область' }));
+  await page.getByRole('article').getByRole('button', { name: 'Слово: птица', exact: true }).dragTo(noun.getByRole('region', { name: 'Рабочая область' }));
   await expect(noun.getByTestId('selected-word')).toHaveText(['птица']);
   const pair = page.getByLabel('Пара для разбора', { exact: true });
   await pair.selectOption({ label: 'маленькая — птица' });
