@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { admitTest, fetchTest } from '@vprtrainer/main/api';
 import { TestStore } from '@vprtrainer/main/state';
 import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 function wire(title = 'Synthetic test') {
   return { schemaVersion: 1, test: { id: 'demo', title, educationSystem: 'development', grade: 4, subject: 'Russian', language: 'ru' },
@@ -29,7 +31,15 @@ test('publisher binds trusted source routes and main tag, refuses overwrite and 
   assert.ok(source.includes('repository=raw-temp-hosted'));
   assert.ok(source.includes('repository=raw-dev-hosted'));
   assert.ok(source.includes('repository=raw-prod-hosted'));
-  assert.ok(source.includes('refs/tags/v0.1.0)'));
+  assert.ok(source.includes('refs/tags/v0.1.0|refs/tags/v0.1.1)'));
+  assert.ok(source.includes('version=${GITHUB_REF#refs/tags/v}'));
+  assert.ok(source.includes('0.1.1-dev%2B'));
+  assert.ok(source.includes('0.1.1-feature%2B'));
+  const workflow = readFileSync(new URL('../../../../.github/workflows/qualify.yml', import.meta.url), 'utf8');
+  const qualifier = readFileSync(new URL('../../../../tools/ci-qualify.sh', import.meta.url), 'utf8');
+  assert.ok(workflow.includes('tags: [v0.1.0, v0.1.1]'));
+  assert.ok(qualifier.includes('refs/tags/v0.1.1'));
+  assert.ok(!source.includes('refs/tags/*)'));
   assert.ok(source.includes('rev-parse refs/remotes/origin/main'));
   assert.ok(source.includes("manifest['contentProfile']=='authored-eight'"));
   assert.ok(source.includes('[[ $status == 404 ]]'));
@@ -45,6 +55,18 @@ test('admission accepts a complete item and enforces exact UTF-8 prompt boundary
   item.questions[0].promptMarkdown += 'я'; assert.throws(() => admitTest(item));
   for (const id of ['Demo', 'demo_test', 'demo\n', '../demo']) {
     const invalid = wire(); invalid.test.id = id; assert.throws(() => admitTest(invalid));
+  }
+});
+
+test('publisher refuses unknown tags and manual tag publication before any artifact/network action', () => {
+  const script = fileURLToPath(new URL('../../../../tools/publish-artifact.sh', import.meta.url));
+  for (const [ref, event] of [['refs/tags/v0.1.2', 'push'], ['refs/tags/v0.1.1', 'workflow_dispatch'], ['refs/tags/v0.1.0', 'workflow_dispatch']]) {
+    const result = spawnSync('bash', [script, '/nonexistent-unpublished-archive'], { encoding: 'utf8', env: {
+      PATH: process.env.PATH, GITHUB_REPOSITORY: 'aiaea-com/VprTrainer', GITHUB_REF: ref, GITHUB_EVENT_NAME: event,
+    } });
+    assert.notEqual(result.status, 0); assert.equal(result.error, undefined);
+    assert.ok(!result.stdout.includes('Verified artifact:'));
+    assert.ok(!result.stderr.includes('curl:')); // no credentials, archive or transport reached
   }
 });
 

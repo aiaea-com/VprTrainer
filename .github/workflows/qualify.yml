@@ -3,7 +3,7 @@ name: Qualify Complete Test Source
 on:
   push:
     branches: ['**']
-    tags: [v0.1.0]
+    tags: [v0.1.0, v0.1.1]
   workflow_dispatch:
 
 permissions:
@@ -18,7 +18,7 @@ jobs:
     if: >-
       github.repository == 'aiaea-com/VprTrainer' &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
-       (startsWith(github.ref, 'refs/heads/') || github.ref == 'refs/tags/v0.1.0')
+       (startsWith(github.ref, 'refs/heads/') || github.ref == 'refs/tags/v0.1.0' || github.ref == 'refs/tags/v0.1.1')
     runs-on: aiaea
     timeout-minutes: 15
     container:

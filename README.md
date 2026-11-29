@@ -85,7 +85,8 @@ artifact containing only the approved publication payload. Credentials are priva
 files removed at job exit. The authored profile/export is tested with the actual
 production reader/API, admitting all eight tests and rejecting `demo`. Trusted
 Plan0037 pushes publish source-SHA-named Temp archives, main pushes Dev, and only
-the exact main-commit `v0.1.0` tag may publish Prod. Publication refuses occupied
+the explicitly selected main-commit tags `v0.1.0` and `v0.1.1` may publish Prod
+(next patch selected here: `v0.1.1`). Publication refuses occupied
 destinations, performs one PUT and verifies readback; no overwrite/retry. No local
 Prod upload, account/permission change, Kubernetes secret, image build or automatic
 website deployment is part of this workflow. Runtime init separately checks

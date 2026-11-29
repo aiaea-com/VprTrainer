@@ -8,12 +8,12 @@ set -euo pipefail
 case ${GITHUB_REF:-} in
   refs/heads/main)
     repository=raw-dev-hosted
-    version="0.1.0-dev%2B${GITHUB_SHA:?}"
+    version="0.1.1-dev%2B${GITHUB_SHA:?}"
     ;;
-  refs/tags/v0.1.0)
+  refs/tags/v0.1.0|refs/tags/v0.1.1)
     [[ ${GITHUB_EVENT_NAME:-} == push ]]
     repository=raw-prod-hosted
-    version=0.1.0
+    version=${GITHUB_REF#refs/tags/v}
     root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
     export GIT_TERMINAL_PROMPT=0
     git -c safe.directory="$root" -c http.lowSpeedLimit=1 -c http.lowSpeedTime=30 -C "$root" fetch --no-tags --depth=1 origin refs/heads/main:refs/remotes/origin/main
@@ -21,7 +21,7 @@ case ${GITHUB_REF:-} in
     ;;
   refs/heads/*)
     repository=raw-temp-hosted
-    version="0.1.0-feature%2B${GITHUB_SHA:?}"
+    version="0.1.1-feature%2B${GITHUB_SHA:?}"
     ;;
   *) echo 'Unselected source/publication route.' >&2; exit 1 ;;
 esac
