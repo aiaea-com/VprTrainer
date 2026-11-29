@@ -1,5 +1,4 @@
 using System.Net;
-using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -13,11 +12,11 @@ public class SpaCacheTests
     const string NextHtml = "<!doctype html><script type=\"module\" src=\"/assets/main-22222222.js\"></script>";
 
     [Test]
-    public async Task HtmlGetHeadAndDeepLinksShareContentHashAndRevalidate()
+    public async Task HtmlGetHeadAndDeepLinksShareBuildCommitAndRevalidate()
     {
         using var site = new Site(FirstHtml);
         using var client = site.Host.CreateClient();
-        string etag = '"' + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(FirstHtml))) + '"';
+        string etag = '"' + new string('1', 40) + '"';
         foreach (string path in new[] { "/", "/index.html", "/workshops/ru-ru/grade4/russian/trainings/1", "/account/subscribe" })
         {
             using var get = await client.GetAsync(path);
@@ -81,6 +80,18 @@ public class SpaCacheTests
         Assert.That(response.Headers.CacheControl?.NoStore, Is.True);
     }
 
+    [TestCase(null)]
+    [TestCase("not-a-commit")]
+    public async Task MissingOrInvalidBuildIdentityHasNoCommitEtag(string? commit)
+    {
+        using var site = new Site(FirstHtml, identity: commit);
+        using var client = site.Host.CreateClient();
+        using var response = await client.GetAsync("/index.html");
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(response.Headers.ETag, Is.Null);
+        Assert.That(response.Headers.CacheControl?.NoStore, Is.True);
+    }
+
     [Test]
     public async Task OnlyManifestAssetsAreImmutableAndApiErrorsNeverBecomeHtml()
     {
@@ -111,13 +122,15 @@ public class SpaCacheTests
     {
         readonly string root = Path.Combine(TestContext.CurrentContext.WorkDirectory, "spa-" + Guid.NewGuid());
         public WebApplicationFactory<Program> Host { get; }
-        public Site(string html, bool manifest = true)
+        public Site(string html, bool manifest = true, string? identity = "auto")
         {
             Directory.CreateDirectory(Path.Combine(root, "assets"));
             Directory.CreateDirectory(Path.Combine(root, ".vite"));
             File.WriteAllText(Path.Combine(root, "index.html"), html, new UTF8Encoding(false));
             File.SetLastWriteTimeUtc(Path.Combine(root, "index.html"), new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
             string version = html == NextHtml ? "22222222" : "11111111";
+            if (identity is not null) File.WriteAllText(Path.Combine(root, "spa-build.json"),
+                System.Text.Json.JsonSerializer.Serialize(new { sourceCommit = identity == "auto" ? new string(version[0], 40) : identity }));
             if (manifest) File.WriteAllText(Path.Combine(root, ".vite/manifest.json"), """
                 {"index.html":{"file":"assets/main-11111111.js","css":["assets/style-11111111.css"],"assets":["assets/image-11111111.svg"]}}
                 """.Replace("11111111", version, StringComparison.Ordinal));

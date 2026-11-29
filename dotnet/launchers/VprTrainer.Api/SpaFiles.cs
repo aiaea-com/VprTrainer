@@ -1,11 +1,11 @@
-using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Net.Http.Headers;
 
 namespace VprTrainer.Api;
 
-// One immutable release per process. Hash the actual HTML, not its timestamp/size.
+// One immutable release per commit. Build metadata and JavaScript share this identity.
 public sealed class SpaFiles
 {
     readonly byte[]? html;
@@ -21,7 +21,15 @@ public sealed class SpaFiles
             using var output = new MemoryStream();
             input.CopyTo(output);
             html = output.ToArray();
-            etag = new EntityTagHeaderValue('"' + Convert.ToHexStringLower(SHA256.HashData(html)) + '"');
+            var identity = files.GetFileInfo("spa-build.json");
+            if (identity.Exists)
+            {
+                using var identityStream = identity.CreateReadStream();
+                using var metadata = JsonDocument.Parse(identityStream);
+                string? commit = metadata.RootElement.GetProperty("sourceCommit").GetString();
+                if (commit is not null && Regex.IsMatch(commit, "\\A[a-f0-9]{40}\\z"))
+                    etag = new EntityTagHeaderValue('"' + commit + '"');
+            }
         }
         var manifest = files.GetFileInfo(".vite/manifest.json");
         if (!manifest.Exists) return; // No manifest means no immutable-cache allowance.
@@ -51,6 +59,8 @@ public sealed class SpaFiles
         if (!HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method))
             return Results.StatusCode(StatusCodes.Status405MethodNotAllowed);
         if (html is null) return Results.NotFound();
+        // Unpublished development files remain usable, but never invent a release validator.
+        if (etag is null) return Results.File(html, "text/html; charset=utf-8");
         context.Response.Headers.CacheControl = "no-cache";
         return Results.File(html, "text/html; charset=utf-8", entityTag: etag);
     }

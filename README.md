@@ -74,12 +74,17 @@ answer/source component; other payload types are not silently treated as words.
 `pnpm build` emits content-hashed JS/CSS/imported assets and `.vite/manifest.json`,
 then checks the actual output and changed-content invalidation. The ASP.NET host
 serves SPA HTML at `/`, `/index.html` and deep links with `Cache-Control: no-cache`
-and a strong SHA256 ETag over its exact bytes. `HEAD /index.html` returns the same
+and a strong ETag containing the full source Git commit SHA. Vite embeds that same
+SHA in the script and `spa-build.json`; clean publication rejects stale builds.
+One immutable production build per commit is required. `HEAD /index.html` returns the same
 ETag/length as GET without a body; GET/HEAD with matching `If-None-Match` returns304.
-Unchanged HTML keeps its ETag, even across builds. Only manifest-listed assets
+The same commit keeps its ETag; a new commit changes it. Only manifest-listed assets
 receive `public, max-age=31536000, immutable`; copied `public/` files, API, health
 and errors retain `no-store`. Vite's development server is not the production
-cache contract. No background update polling or forced page reload is introduced.
+cache contract. Startup performs a bounded no-cache HEAD comparison, exposed as
+`document.documentElement.dataset.spaCommit` and `.spaUpdate` (`current`, `available`,
+`unknown`). Network/invalid validator failures stay unknown. No forced reload,
+update prompt or background polling is introduced; answers remain memory-only.
 Old hashed assets are not retained across deployments by these headers alone.
 
 After clean source publication and the locked build/tests, run

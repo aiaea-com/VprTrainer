@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, rmSync, existsSync
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { join, resolve, sep } from 'node:path';
+import { execFileSync } from 'node:child_process';
 
 const shell = fileURLToPath(new URL('../../../shells/main/', import.meta.url));
 const require = createRequire(join(shell, 'package.json'));
@@ -32,6 +33,10 @@ function output(dir) {
 test('actual production HTML references existing manifest-listed content-hashed JS and CSS', () => {
   const result = output(join(shell, 'dist'));
   assert.ok(result.entry.css.length > 0);
+  const root = fileURLToPath(new URL('../../../../', import.meta.url));
+  const commit = execFileSync('git', ['-c', `safe.directory=${root.replace(/\/$/, '')}`, 'rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+  assert.deepEqual(JSON.parse(readFileSync(join(shell, 'dist/spa-build.json'), 'utf8')), { sourceCommit: commit });
+  assert.ok(readFileSync(join(shell, 'dist', result.entry.file), 'utf8').includes(commit));
 });
 
 test('Vite content changes invalidate references/HTML; identical content keeps hashes; public copies stay unversioned', async () => {

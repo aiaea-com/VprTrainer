@@ -10,6 +10,12 @@ import { programDestination, trialPrograms, subscriptionPrograms, moreSubscripti
 import { MobileFullscreen } from './MobileFullscreen.tsx';
 import { useEffect, useState } from 'react';
 import './styles/main.css';
+import { checkSpaVersion } from './build-version.ts';
+
+declare const __SPA_COMMIT__: string;
+const spaCommit = __SPA_COMMIT__;
+document.documentElement.dataset.spaCommit = spaCommit;
+void checkSpaVersion(spaCommit).then(status => { document.documentElement.dataset.spaUpdate = status; });
 
 const store = new TestStore();
 const App = observer(() => {
