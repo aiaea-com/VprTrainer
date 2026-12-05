@@ -1,0 +1,101 @@
+{
+  "id": "task-9",
+  "number": 9,
+  "context": "../../../refs/russian/variant-1/context-1.md",
+  "sections": [
+    "Выпиши из 17-го предложения все имена существительные в той форме, в которой они употреблены в предложении.",
+    {
+      "type": "string-collection",
+      "validation": ["ящерица", "поле", "боя"]
+    },
+    "Укажи род, склонение, число, падеж одной из форм имени существительного (на выбор)",
+    {
+      "type": "multipart",
+      "parts": [
+        {
+          "key": "word",
+          "type": "word",
+          "label": "Выбранное слово",
+          "validation": ["ящерица", "поле", "боя"]
+        },
+        {
+          "key": "gender",
+          "type": "selection",
+          "label": "род",
+          "options": {
+            "masculine": "мужской",
+            "feminine": "женский",
+            "neuter": "средний"
+          }
+        },
+        {
+          "key": "declension",
+          "type": "selection",
+          "label": "склонение/спряжение",
+          "options": {
+            "first": "1-е",
+            "second": "2-е",
+            "third": "3-е"
+          }
+        },
+        {
+          "key": "number",
+          "type": "selection",
+          "label": "число",
+          "options": {
+            "singular": "единственное",
+            "plural": "множественное"
+          }
+        },
+        {
+          "key": "case",
+          "type": "selection",
+          "label": "падеж",
+          "options": {
+            "nominative": "именительный",
+            "genitive": "родительный",
+            "dative": "дательный",
+            "accusative": "винительный",
+            "instrumental": "творительный",
+            "prepositional": "предложный"
+          }
+        }
+      ],
+      "validation": [
+        {
+          "when": {
+            "word": "ящерица"
+          },
+          "then": {
+            "gender": "feminine",
+            "declension": "first",
+            "number": "singular",
+            "case": "nominative"
+          }
+        },
+        {
+          "when": {
+            "word": "поле"
+          },
+          "then": {
+            "gender": "neuter",
+            "declension": "second",
+            "number": "singular",
+            "case": "accusative"
+          }
+        },
+        {
+          "when": {
+            "word": "боя"
+          },
+          "then": {
+            "gender": "masculine",
+            "declension": "second",
+            "number": "singular",
+            "case": "genitive"
+          }
+        }
+      ]
+    }
+  ]
+}

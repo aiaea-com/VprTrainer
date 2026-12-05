@@ -20,6 +20,46 @@ All work is memory-only and disappears on refresh.
 
 ## Local development
 
+### Product UI language
+
+The entire application-owned user interface defaults to Russian: navigation,
+controls, timer/status text, confirmation, reports, validation/error/empty messages
+and accessibility labels. Internal code/API identifiers need not be translated.
+This is a product requirement; it does not claim that the planned timed finish
+page or final-assessment flow is already implemented.
+
+### Planned assessment policy
+
+The selected refactor adds full/fractional/zero validation credit, specific Russian
+explanations for submaximum credit, and task threshold awards with explicit maxima.
+The variant mark uses summed awarded task points divided by summed task maxima:
+95%/80%/65%/50% give5/4/3/2, below50% gives1. Do not round into a higher band.
+Expiry shows overdue and does not finish automatically; only an explicit finish
+with actual remaining time strictly below60seconds skips confirmation. After finish,
+answers are read-only. Use the same palette for task results and section answers:
+full/no explanations green, full awarded credit with underlying deductions and
+explanations light green, at least50%but below100%yellow, below50%including partial/
+wrong/unanswered red. Explanation text is always red, irrespective of answer color.
+These are target requirements, not capabilities of the earlier delivered baseline.
+
+### Planned writing, surfaces and mobile layout
+
+Keep writing roles independent of status backgrounds. Pupil textual answers,
+including text inputs and selection options, use dark-blue italic. Teacher marks,
+weights, deduction comments and full-credit validation `+` signs use dark-red italic.
+Typeset content uses normal black/very dark gray. Default answer fields and unfinished
+question buttons are white; context/workspace/toolbox areas lightest gray; header
+and manipulation controls a darker light gray. Final task/answer correctness uses
+the green/light-green/yellow/red **backgrounds** above, without replacing ink colors.
+
+On mobile, arrange text/work/tools horizontally when current screen width exceeds
+height and vertically when width is less than height. Use screen proportions, not
+keyboard-resized window/viewport proportions, and show no advice to rotate. Preserve
+work through rotation/reflow. This target supersedes the earlier horizontal-only
+mobile/rotation-hint behavior; it is not yet implemented or browser-qualified.
+
+### Commands
+
 Use .NETSDK10.0.401, Node26.13.1 and pnpm12.23.0. From `dotnet/`:
 
 ```bash

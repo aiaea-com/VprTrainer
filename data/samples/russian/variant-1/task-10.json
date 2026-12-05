@@ -1,0 +1,79 @@
+{
+  "id": "task-10",
+  "number": 10,
+  "context": "../../../refs/russian/variant-1/context-1.md",
+  "sections": [
+    "Выпиши из 3-го предложения все формы имён прилагательных с именами существительными, к которым они относятся.",
+    {
+      "type": "string-collection",
+      "validation": ["крепкий хвост", "задних лапах"]
+    },
+    "Укажи число, род (если есть), падеж одной из форм имени прилагательного (на выбор).",
+    {
+      "type": "multipart",
+      "parts": [
+        {
+          "key": "word",
+          "type": "string",
+          "label": "Выбранное слово",
+          "validation": ["крепкий", "задних"]
+        },
+        {
+          "key": "number",
+          "type": "selection",
+          "label": "число",
+          "options": {
+            "singular": "единственное",
+            "plural": "множественное"
+          }
+        },
+        {
+          "key": "gender",
+          "type": "selection",
+          "label": "род (если есть)",
+          "options": {
+            "masculine": "мужской",
+            "feminine": "женский",
+            "neuter": "средний",
+            "none": "нет"
+          }
+        },
+        {
+          "key": "case",
+          "type": "selection",
+          "label": "падеж",
+          "options": {
+            "nominative": "именительный",
+            "genitive": "родительный",
+            "dative": "дательный",
+            "accusative": "винительный",
+            "instrumental": "творительный",
+            "prepositional": "предложный"
+          }
+        }
+      ],
+      "validation": [
+        {
+          "when": {
+            "word": "крепкий"
+          },
+          "then": {
+            "number": "singular",
+            "gender": "masculine",
+            "case": "accusative"
+          }
+        },
+        {
+          "when": {
+            "word": "задних"
+          },
+          "then": {
+            "number": "plural",
+            "gender": "none",
+            "case": "prepositional"
+          }
+        }
+      ]
+    }
+  ]
+}
