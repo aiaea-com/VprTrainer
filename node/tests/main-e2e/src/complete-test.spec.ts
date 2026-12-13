@@ -111,7 +111,7 @@ for (const fault of ['kind', 'version', 'capability', 'oversize', 'html'] as con
       if (fault === 'html') { await route.fulfill({ status: 200, contentType: 'text/html', body: '<html>not a test</html>' }); return; }
       const response = await route.fetch(); const item = await response.json();
       if (fault === 'kind') item.questionTypes[0].interactionKind = 'unregistered';
-      if (fault === 'version') item.schemaVersion = 2;
+      if (fault === 'version') item.schemaVersion = 99;
       if (fault === 'capability') item.questionTypes[0].requiredCapabilities.push('pen');
       if (fault === 'oversize') item.questions[0].promptMarkdown = 'я'.repeat(8193);
       await route.fulfill({ response, json: item });

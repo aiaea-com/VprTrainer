@@ -8,6 +8,7 @@ import { TestStore } from './state/TestStore.ts';
 import { WordFixture } from './WordFixture.tsx';
 import { programDestination, trialPrograms, subscriptionPrograms, moreSubscription, subscriptionPath, useWorkshopNavigation, workshopRoute } from './navigation.ts';
 import { MobileFullscreen } from './MobileFullscreen.tsx';
+import { SectionTraining } from './SectionTraining.tsx';
 import { useEffect, useState } from 'react';
 import './styles/main.css';
 import { createSpaVersionMonitor } from './build-version.ts';
@@ -48,7 +49,7 @@ const App = observer(() => {
       <select aria-label="Предмет" disabled={!grade} value={subject} onChange={() => navigate('/workshops/ru-ru/grade4/russian')}>
         <option value="" disabled>Предмет</option><option value="ru">Русский язык</option>
       </select>
-      <select aria-label="Программа" disabled={!subject} value={subscription ? moreSubscription : item?.test.id ?? ''} onChange={e => {
+      <select aria-label="Программа" disabled={!subject} value={subscription ? moreSubscription : store.sectionItem?.test.id ?? item?.test.id ?? ''} onChange={e => {
         const next = programDestination(e.target.value); if (next) navigate(next);
       }}><option value="" disabled>Программа</option><optgroup label="Пробный тест">
         {trialPrograms.map(test => <option key={test.id} value={test.id}>{test.title}</option>)}
@@ -67,7 +68,7 @@ const App = observer(() => {
         : route.missing ? <><h2>Страница не найдена</h2><p>Такой тренировки пока нет. Выберите доступную программу.</p></>
         : <><h2>Попробуйте тесты для ВПР</h2><p>Готовьтесь к ВПР по русскому языку, математике и другим предметам.</p>
           <p>Сейчас доступны авторские тренировки по русскому языку для 4-го класса. Математика и другие предметы — скоро.</p>
-          <p>Выберите класс, предмет и программу. Тренировки проходят без таймера.</p></>}
+          <p>Выберите класс, предмет и программу. На работу отводится 45 минут; после истечения времени можно продолжить.</p></>}
       <nav aria-label="Доступные тренировки">{[
         { title: 'Пробный тест', entries: trialPrograms },
         { title: 'Больше вариантов по подписке', entries: [...subscriptionPrograms, { id: moreSubscription, title: 'И многое другое по подписке...' }] },
@@ -78,6 +79,7 @@ const App = observer(() => {
     </section>}
     {testId && store.phase === 'loading' && <p role="status">Загрузка теста…</p>}
     {testId && store.phase === 'error' && <section role="alert"><p>{store.error}</p><button onClick={() => void store.load(testId)}>Повторить загрузку</button></section>}
+    {testId && store.phase === 'ready' && store.sectionItem && <SectionTraining key={store.generation} item={store.sectionItem} />}
     {testId && store.phase === 'ready' && item && q && type && <PageDrag key={`${store.generation}/${q.id}`} context={dragContext}>
       <div data-testid="test-layout" className={context ? 'test-layout split' : 'test-layout full'}>
         {context && <article className="content-area" aria-label="Контекст задания"><h2>{context.title}</h2>

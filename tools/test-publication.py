@@ -24,6 +24,15 @@ META = json.loads((ROOT / 'tools/publication/content-provenance.json').read_text
 
 
 class Publication(unittest.TestCase):
+    def test_twelve_template_authoring_is_reproducible_and_preserves_passage_provenance(self):
+        subprocess.run([sys.executable, str(ROOT / 'tools/author-section-corpus.py'), '--check'],
+                       cwd=ROOT, check=True, timeout=20, capture_output=True)
+        sections = json.loads((ROOT / 'tools/publication/section-provenance.json').read_text())
+        self.assertEqual([p['testId'] for p in sections['passages']], FILTER.IDS)
+        for selected, original in zip(sections['passages'], META['passages']):
+            self.assertEqual(selected['passageSha256'], original['bodySha256'])
+            self.assertEqual(selected['tasks'], 12)
+
     def test_exact_source_inventory_paragraphs_numbers_hashes_and_no_plans(self):
         self.assertEqual([p['sourceNumber'] for p in META['passages']], FILTER.NUMBERS)
         self.assertEqual([p['testId'] for p in META['passages']], FILTER.IDS)
@@ -52,7 +61,7 @@ class Publication(unittest.TestCase):
         self.assertEqual([t['Id'] for t in tests], FILTER.IDS)
         self.assertFalse(list(root.rglob('demo.*')))
         questions = list(csv.DictReader(io.StringIO((root / 'questions.tsv').read_text()), delimiter='\t'))
-        self.assertEqual(len(questions), 64)
+        self.assertEqual(len(questions), 96)
         self.assertEqual({q['TestId'] for q in questions}, set(FILTER.IDS))
 
     def test_actual_production_reader_api_admits_filtered_eight_and_rejects_demo(self):
@@ -80,8 +89,12 @@ class Publication(unittest.TestCase):
                     with urllib.request.urlopen(url + '/api/tests/' + test_id, timeout=3) as r:
                         item = json.load(r)
                         self.assertEqual(item['test']['id'], test_id)
-                        self.assertEqual(len(item['questions']), 8)
-                        self.assertEqual(len(item['questionTypes']), 7)
+                        self.assertEqual(item['schemaVersion'], 2)
+                        self.assertEqual(len(item['tasks']), 12)
+                        self.assertRegex(item['definitionRevision'], r'^[a-f0-9]{64}$')
+                        public = json.dumps(item)
+                        for private in ['"validation"', '"scoring"', '"awards"']:
+                            self.assertNotIn(private, public)
                         self.assertIn('no-store', r.headers['Cache-Control'])
                 with self.assertRaises(urllib.error.HTTPError) as error:
                     urllib.request.urlopen(url + '/api/tests/demo', timeout=3)

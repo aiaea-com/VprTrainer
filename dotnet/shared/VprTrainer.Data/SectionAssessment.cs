@@ -430,7 +430,7 @@ public static class SectionAssessment
                 if (obj[key] is null) obj.Remove(key); else RemoveNulls(obj[key]);
         else if (node is JsonArray array) foreach (var item in array) RemoveNulls(item);
     }
-    static void CheckUniqueProperties(JsonElement node)
+    public static void CheckUniqueProperties(JsonElement node)
     {
         if (node.ValueKind == JsonValueKind.Object)
         {
@@ -456,7 +456,7 @@ public static class SectionAssessment
         if (Text(section["type"]) == "multipart")
             foreach (var part in Array(section["parts"])) ProjectSection(Object(part));
     }
-    static byte[] Canonical(JsonNode node)
+    internal static byte[] Canonical(JsonNode node)
     {
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream)) WriteCanonical(writer, node);

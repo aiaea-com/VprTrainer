@@ -5,13 +5,13 @@ test('each word retains exactly one accent through repeated mouse and keyboard c
   await page.goto(first);
   const words = page.locator('.letter-word'), letters = words.first().getByRole('button');
   await words.nth(1).getByRole('button').nth(1).click();
-  for (const index of [0, 1, 2, 4, 1, 0]) {
+  for (const index of [0, 1, 0, 1, 0, 1]) {
     await letters.nth(index).click();
     expect((await words.first().textContent())!.match(/\u0301/g)).toHaveLength(1);
     await expect(words.first().locator('[aria-pressed="true"]')).toHaveCount(1);
   }
-  await letters.nth(2).focus(); await page.keyboard.press('Enter');
-  await expect(letters.nth(2)).toContainText('\u0301');
+  await letters.nth(0).focus(); await page.keyboard.press('Enter');
+  await expect(letters.nth(0)).toContainText('\u0301');
   expect((await words.nth(1).textContent())!.match(/\u0301/g)).toHaveLength(1);
   await expect(page.getByText('Правильность не проверяется', { exact: false })).toHaveCount(0);
 });
@@ -25,7 +25,7 @@ test('landing/intermediate routes never implicitly select a test; placeholders d
   }
   await page.getByRole('navigation', { name: 'Доступные тренировки' }).getByRole('link').first().click();
   await expect(page).toHaveURL(new RegExp(first + '$'));
-  await expect(page.locator('.letter-word').first()).toHaveAttribute('aria-label', 'радуга');
+  await expect(page.locator('.letter-word').first()).toHaveAttribute('aria-label', 'вода');
   await page.getByRole('combobox', { name: 'Программа', exact: true }).selectOption('road');
   await expect(page).toHaveURL(/trainings\/7$/);
   await page.goBack(); await expect(page).toHaveURL(new RegExp(first + '$'));
@@ -39,8 +39,8 @@ test('landing/intermediate routes never implicitly select a test; placeholders d
 
 test('all context words are draggable, non-answer words accepted, cross-editor drops and simple JSON work', async ({ page }) => {
   await page.goto(first);
-  await page.getByRole('button', { name: 'Задание 5', exact: true }).click();
-  const article = page.getByRole('article'), workspace = page.getByRole('region', { name: 'Рабочая область' });
+  await page.getByRole('button', { name: 'Задание 9', exact: true }).click();
+  const article = page.getByRole('article'), workspace = page.getByRole('region', { name: 'Существительные', exact: true });
   const source = article.getByRole('button', { name: 'Слово:', exact: false });
   expect(await source.count()).toBeGreaterThan(100);
   await expect(article.locator('.safe-markdown p')).toHaveCount(3);
@@ -54,15 +54,12 @@ test('all context words are draggable, non-answer words accepted, cross-editor d
     document.body.append(button);
   });
   await page.locator('#json-source').dragTo(workspace);
-  await expect(page.getByTestId('selected-word')).toHaveText([/^солнечный$/i]);
-  await page.getByRole('button', { name: 'Задание 7', exact: true }).click();
-  await page.getByRole('button', { name: 'Добавить пару', exact: true }).click();
-  const a = page.getByRole('region', { name: 'Прилагательное 1', exact: true });
-  const n = page.getByRole('region', { name: 'Существительное 1', exact: true });
-  await article.getByRole('button', { name: 'Слово:', exact: false }).first().dragTo(a.getByRole('region', { name: 'Рабочая область' }));
-  const selected = a.getByTestId('selected-word'); const value = await selected.textContent();
-  await selected.getByRole('button').dragTo(n.getByRole('region', { name: 'Рабочая область' }));
-  await expect(n.getByTestId('selected-word')).toHaveText(value!);
+  await expect(workspace.getByRole('textbox')).toHaveValue(/СОЛНЕЧНЫЙ/);
+  const word = page.getByRole('region', { name: 'Выбранное слово', exact: true });
+  const selected = workspace.getByTestId('selected-word').getByRole('button').first();
+  const value = await selected.textContent();
+  await selected.dragTo(word);
+  await expect(word.getByRole('textbox')).toHaveValue(value!);
 });
 
 test('retry follows the current training and returning to a landing clears the test', async ({ page }) => {
@@ -75,7 +72,7 @@ test('retry follows the current training and returning to a landing clears the t
   await expect(page.getByRole('alert')).toContainText('Тест пока недоступен');
   fail = false; await page.getByRole('button', { name: 'Повторить загрузку' }).click();
   await expect(page.getByRole('combobox', { name: 'Программа', exact: true })).toHaveValue('fog');
-  await expect(page.locator('.letter-word').first()).toHaveAttribute('aria-label', 'туман');
+  await expect(page.locator('.letter-word').first()).toHaveAttribute('aria-label', 'вода');
   await page.goto('/');
   await page.getByRole('navigation', { name: 'Доступные тренировки' }).getByRole('link').first().click();
   await page.goBack();
@@ -86,10 +83,10 @@ test('retry follows the current training and returning to a landing clears the t
 test('real touch drag overlay follows finger, drops a non-answer context word and cleans up', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 850, height: 390 }, hasTouch: true, isMobile: true });
   const page = await context.newPage(); await page.goto(first.replace(/1$/, '2'));
-  await page.getByRole('button', { name: 'Задание 5', exact: true }).click();
+  await page.getByRole('button', { name: 'Задание 9', exact: true }).click();
   const source = page.getByRole('article').getByRole('button', { name: 'Слово:', exact: false }).first();
   const value = await source.textContent(), a = await source.boundingBox();
-  const target = await page.getByRole('region', { name: 'Рабочая область' }).boundingBox();
+  const target = await page.getByRole('region', { name: 'Существительные', exact: true }).boundingBox();
   const session = await context.newCDPSession(page);
   const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) => session.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
   const x = a!.x + a!.width / 2, y = a!.y + a!.height / 2;
@@ -106,9 +103,12 @@ test('real touch drag overlay follows finger, drops a non-answer context word an
 test('mobile fullscreen uses a button, native exit is respected, portrait exits without lost work', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 850 }, hasTouch: true, isMobile: true });
   const page = await context.newPage(); await page.goto(first);
-  await expect(page.getByText('Для удобства поверните устройство горизонтально')).toBeVisible();
+  await expect(page.getByText('Для удобства поверните устройство горизонтально')).toHaveCount(0);
+  await expect(page.locator('html')).toHaveAttribute('data-area-direction', 'vertical');
   await page.locator('.letter-word').first().getByRole('button').nth(1).tap();
-  await page.setViewportSize({ width: 850, height: 390 });
+  const session = await context.newCDPSession(page);
+  await session.send('Emulation.setDeviceMetricsOverride', { width: 850, height: 390, screenWidth: 850, screenHeight: 390,
+    deviceScaleFactor: 1, mobile: true, screenOrientation: { type: 'landscapePrimary', angle: 90 } });
   await expect(page.getByText('Для удобства поверните устройство горизонтально')).toHaveCount(0);
   const enter = page.locator('.site-header').getByRole('button', { name: 'На весь экран', exact: true });
   await expect(enter).toBeVisible(); expect(await page.evaluate(() => !!document.fullscreenElement)).toBe(false);
@@ -119,11 +119,11 @@ test('mobile fullscreen uses a button, native exit is respected, portrait exits 
   await page.evaluate(() => document.exitFullscreen());
   await expect(enter).toBeVisible(); expect(await page.evaluate(() => !!document.fullscreenElement)).toBe(false);
   await enter.click(); await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true);
-  const session = await context.newCDPSession(page);
-  await session.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 850, deviceScaleFactor: 1, mobile: true,
+  await session.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 850, screenWidth: 390, screenHeight: 850, deviceScaleFactor: 1, mobile: true,
     screenOrientation: { type: 'portraitPrimary', angle: 0 } });
   await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(false);
-  await expect(page.getByText('Для удобства поверните устройство горизонтально')).toBeVisible();
+  await expect(page.getByText('Для удобства поверните устройство горизонтально')).toHaveCount(0);
+  await expect(page.locator('html')).toHaveAttribute('data-area-direction', 'vertical');
   await expect(page.locator('.letter-word').first().locator('[aria-pressed="true"]')).toHaveCount(1);
   await context.close();
 });

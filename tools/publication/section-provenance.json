@@ -1,0 +1,59 @@
+{
+  "format": "vpr-section-content/1",
+  "passages": [
+    {
+      "testId": "rainbow",
+      "passageSha256": "84707c99507958216e79ff6c3ca4bfc003379af6b7905659ab909aa197bdeb19",
+      "tasks": 12,
+      "authoring": "Plan0039 editorial exercises; not workbook answers"
+    },
+    {
+      "testId": "fog",
+      "passageSha256": "133f7d8640e44e248e5791368ac09e095e9c6097b8f6f03b5812439ae555bd9b",
+      "tasks": 12,
+      "authoring": "Plan0039 editorial exercises; not workbook answers"
+    },
+    {
+      "testId": "snow",
+      "passageSha256": "eb0ec646c4fb5ff95a8f91c0269fcdc5c495ec076a735073dc75ab07d14e2169",
+      "tasks": 12,
+      "authoring": "Plan0039 editorial exercises; not workbook answers"
+    },
+    {
+      "testId": "wind",
+      "passageSha256": "d8169b90b3951f5e2e0780e00f08fa62391ab37f039c48d511417afac91fcdce",
+      "tasks": 12,
+      "authoring": "Plan0039 editorial exercises; not workbook answers"
+    },
+    {
+      "testId": "ice",
+      "passageSha256": "0773aafbb48062a270bea63c1d9435b6e92bb182ed81109d2ead1bf110897ed5",
+      "tasks": 12,
+      "authoring": "Plan0039 editorial exercises; not workbook answers"
+    },
+    {
+      "testId": "rain",
+      "passageSha256": "2096f7b4d9badc5c2fb7e8b7b8195c1f78cfc25970efae5f5e842c9bc54a35f9",
+      "tasks": 12,
+      "authoring": "Plan0039 editorial exercises; not workbook answers"
+    },
+    {
+      "testId": "road",
+      "passageSha256": "158c24088d7e848cb4317c5002003f859886b892481f8eefadb22024b6345325",
+      "tasks": 12,
+      "authoring": "Plan0039 editorial exercises; not workbook answers"
+    },
+    {
+      "testId": "gas",
+      "passageSha256": "e5caa5d6747309bffb51265bebdec6fe79867cf7de7834fa0adfe0f0e7d34816",
+      "tasks": 12,
+      "authoring": "Plan0039 editorial exercises; not workbook answers"
+    }
+  ],
+  "templates": 12,
+  "sourceOnlyPreserved": [
+    "data/refs",
+    "data/samples"
+  ],
+  "officialWorkbook": false
+}

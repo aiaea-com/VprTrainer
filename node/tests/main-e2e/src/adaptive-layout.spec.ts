@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 for (const width of [390, 768, 1440]) {
   test(`horizontal weighted areas and flat Russian shell at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 850 });
-    await page.goto('/?test=rainbow');
+    await page.goto('/?test=demo');
     await expect(page.getByRole('heading', { name: 'Готовимся к ВПР' })).toBeVisible();
     await expect(page.getByTestId('test-layout').locator(':scope > *')).toHaveCount(1);
     await page.getByRole('button', { name: 'Задание 3', exact: true }).click();
@@ -29,7 +29,7 @@ for (const width of [390, 768, 1440]) {
     await page.getByRole('button', { name: 'Слово:', exact: false }).first().click();
     await page.getByRole('button', { name: 'Поместить слово', exact: true }).click();
     expect((await page.getByTestId('selected-word').boundingBox())!.height).toBeLessThan(30);
-    await expect(page.getByRole('article', { name: 'Контекст задания' }).locator('.safe-markdown p')).toHaveCount(3);
+    await expect(page.getByRole('article', { name: 'Контекст задания' }).locator('.safe-markdown p')).toHaveCount(2);
     const scroll = await page.getByTestId('test-layout').evaluate(layout => {
       const [context, work, tools] = [...layout.children] as HTMLElement[];
       const old = [work.scrollTop, tools.scrollTop]; context.scrollTop = 100;
@@ -60,11 +60,11 @@ test('grade-dependent placeholders and Unicode accents on independent words', as
 });
 
 test('letter endpoints and horizontal mouse range apply the selected morpheme tool', async ({ page }) => {
-  await page.goto('/?test=rainbow');
+  await page.goto('/?test=demo');
   await page.getByRole('button', { name: 'Задание 5', exact: true }).click();
   const word = page.getByRole('button', { name: 'Слово:', exact: false }).first();
   await word.click(); await page.getByRole('button', { name: 'Поместить слово', exact: true }).click();
-  await expect(page.getByRole('article', { name: 'Контекст задания' }).locator('.safe-markdown p')).toHaveCount(3);
+  await expect(page.getByRole('article', { name: 'Контекст задания' }).locator('.safe-markdown p')).toHaveCount(2);
   await page.getByRole('button', { name: 'суффикс', exact: true }).click();
   const letters = page.locator('.annotated-word .letter');
   await letters.nth(1).click(); await letters.nth(2).click();

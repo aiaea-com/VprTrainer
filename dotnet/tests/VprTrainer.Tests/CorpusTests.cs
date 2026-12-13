@@ -105,18 +105,21 @@ public class CorpusTests
         var items = await new CorpusLoader().Load(Root, db);
         Assert.That(items.Count, Is.EqualTo(9), "Source corpus retains the separate synthetic test fixture");
         var item = JsonDocument.Parse(items[id]).RootElement;
-        var questions = item.GetProperty("questions").EnumerateArray().ToArray();
-        Assert.That(questions.Length, Is.EqualTo(8));
-        Assert.That(item.GetProperty("questionTypes").GetArrayLength(), Is.EqualTo(7));
+        var questions = item.GetProperty("tasks").EnumerateArray().ToArray();
+        Assert.That(item.GetProperty("schemaVersion").GetInt32(), Is.EqualTo(2));
+        Assert.That(questions.Select(q => q.GetProperty("number").GetInt32()), Is.EqualTo(Enumerable.Range(1, 12)));
+        Assert.That(db.Questions.Count(q => q.TestId == id), Is.EqualTo(12));
+        Assert.That(item.GetProperty("definitionRevision").GetString(), Does.Match("^[a-f0-9]{64}$"));
         var body = item.GetProperty("contexts")[0].GetProperty("bodyMarkdown").GetString()!;
         Assert.That(body.Trim().Split("\n\n").Length, Is.EqualTo(3));
         Assert.That(System.Text.RegularExpressions.Regex.Matches(body, @"\(\d+\)").Count, Is.EqualTo(sentences));
         Assert.That(item.GetProperty("textSources").EnumerateArray().Count(s => s.GetProperty("ownerKind").GetString() == "context"), Is.EqualTo(sentences));
-        Assert.That(questions.Take(2).All(q => !q.GetProperty("showContext").GetBoolean()), Is.True);
-        Assert.That(questions.Skip(2).All(q => q.GetProperty("showContext").GetBoolean()), Is.True);
+        Assert.That(questions.Take(2).All(q => !q.TryGetProperty("context", out _)), Is.True);
+        Assert.That(questions.Skip(2).All(q => q.GetProperty("context").GetString() == "reading"), Is.True);
         Assert.That(body, Does.Not.Contain("Внутренний план"));
         Assert.That(body, Does.Not.Contain("План:"));
         Assert.That(Encoding.UTF8.GetString(items[id]), Does.Not.Contain("answerKey"));
+        Assert.That(Encoding.UTF8.GetString(items[id]), Does.Not.Contain("\"validation\"").And.Not.Contain("\"scoring\"").And.Not.Contain("\"awards\""));
         Assert.That(item.GetProperty("test").GetProperty("educationSystem").GetString(), Is.EqualTo("author-practice"));
     }
 

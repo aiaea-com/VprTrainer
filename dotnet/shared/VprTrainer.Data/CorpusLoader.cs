@@ -1,14 +1,17 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
 namespace VprTrainer.Data;
 
 public sealed class CorpusLoader
 {
+    public IReadOnlyDictionary<string, SectionVariant> Assessments { get; private set; } =
+        new Dictionary<string, SectionVariant>(StringComparer.Ordinal);
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     public static bool IsId(string? value) => value is not null && Regex.IsMatch(value, "\\A[a-z0-9][a-z0-9-]{0,63}\\z", RegexOptions.CultureInvariant);
-    public static readonly string[] Kinds = ["word-selection", "word-stress", "free-text", "outline", "morpheme-analysis", "noun-analysis", "adjective-pairs"];
+    public static readonly string[] Kinds = ["word-selection", "word-stress", "free-text", "outline", "morpheme-analysis", "noun-analysis", "adjective-pairs", "sections"];
     public static readonly string[] Capabilities = ["large-screen", "keyboard", "mouse", "word-drag"];
     static string Required(Dictionary<string, string?> row, string field, int max = 65536)
     {
@@ -67,6 +70,7 @@ public sealed class CorpusLoader
                 throw new CorpusException("Unsupported type/capability");
         }
         var result = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+        var assessments = new Dictionary<string, SectionVariant>(StringComparer.Ordinal);
         foreach (var test in tests)
         {
             var qs = questions.Where(q => q.TestId == test.Id).OrderBy(q => q.Number).ToArray();
@@ -92,7 +96,29 @@ public sealed class CorpusLoader
                 if (!categories.Any(c => c.Id == q.CategoryId)) throw new CorpusException("Unknown category");
                 var type = types.SingleOrDefault(t => t.Id == q.QuestionTypeId) ?? throw new CorpusException("Unknown type");
                 if (q.ShowContext ? !cs.Any(c => c.Id == q.ContextId) : q.ContextId is not null) throw new CorpusException("Invalid context binding");
-                ValidateConfig(type.InteractionKind, Decode(q.ConfigJson), q, ss);
+                if (type.InteractionKind != "sections") ValidateConfig(type.InteractionKind, Decode(q.ConfigJson), q, ss);
+            }
+            if (qs.Any(q => types.Single(t => t.Id == q.QuestionTypeId).InteractionKind == "sections"))
+            {
+                if (qs.Any(q => types.Single(t => t.Id == q.QuestionTypeId).InteractionKind != "sections"))
+                    throw new CorpusException("Mixed task schemas");
+                var tasks = qs.Select(q => {
+                    var task = SectionAssessment.AdmitTask(q.ConfigJson);
+                    var projection = task.Presentation();
+                    if (task.Id != q.Id || projection["number"]!.GetValue<int>() != q.Number ||
+                        projection["context"]?.GetValue<string>() != q.ContextId)
+                        throw new CorpusException("Task metadata mismatch");
+                    return task;
+                }).ToArray();
+                var metadata = JsonSerializer.SerializeToNode(new {
+                    test, categories = categories.Where(c => qs.Any(q => q.CategoryId == c.Id)),
+                    contexts = cs.Select(c => new { c.Id, c.Title, c.BodyMarkdown }),
+                    textSources = ss.Select(s => new { s.Id, s.OwnerKind, s.OwnerId, s.SentenceNumber, s.Text })
+                }, Json)!.AsObject();
+                var variant = new SectionVariant(metadata, tasks);
+                assessments.Add(test.Id, variant);
+                result.Add(test.Id, variant.Presentation());
+                continue;
             }
             var item = new { schemaVersion = 1, test, categories = categories.Where(c => qs.Any(q => q.CategoryId == c.Id)),
                 questionTypes = types.Where(t => qs.Any(q => q.QuestionTypeId == t.Id)).Select(t => new { t.Id,t.Name,t.InteractionKind, requiredCapabilities = Strings(Decode(t.RequiredCapabilitiesJson)) }),
@@ -106,6 +132,7 @@ public sealed class CorpusLoader
         // Validate the entire corpus before any EF state or Ready snapshot is published.
         db.AddRange(tests); db.AddRange(categories); db.AddRange(types); db.AddRange(contexts); db.AddRange(sources); db.AddRange(questions);
         await db.SaveChangesAsync(cancellation);
+        Assessments = assessments;
         return result;
     }
 

@@ -75,7 +75,7 @@ export function PageDrag({ context, children }: { context: WordTaskContext; chil
       style={{ left: preview.x + 14, top: preview.y + 14 }}>{preview.value}</div>, document.fullscreenElement ?? document.body)}</div>;
 }
 
-export function DraggableWords({ text, context }: { text: string; context: WordTaskContext }) {
+export function DraggableWords({ text, context, preserveValue = false }: { text: string; context: WordTaskContext; preserveValue?: boolean }) {
   const parts: import('react').ReactNode[] = []; let position = 0;
   for (const match of text.matchAll(/\p{L}[\p{L}\p{M}]*(?:[-'’]\p{L}[\p{L}\p{M}]*)*/gu)) {
     parts.push(text.slice(position, match.index));
@@ -85,7 +85,12 @@ export function DraggableWords({ text, context }: { text: string; context: WordT
         new WordGesture().beginDocument(context); event.dataTransfer.setData(WORD_MIME, raw);
         event.dataTransfer.setData('application/json', raw); event.dataTransfer.effectAllowed = 'copy';
         event.dataTransfer.setDragImage(event.currentTarget, 0, 0);
-      }} onClick={() => { const ref = payloadRef(raw, context); if (ref) {
+      }} onClick={() => {
+        if (preserveValue) {
+          new WordGesture().beginDocument(context);
+          document.dispatchEvent(new CustomEvent('vpr-word-pick', { detail: raw })); return;
+        }
+        const ref = payloadRef(raw, context); if (ref) {
         const picked = new WordGesture().begin(context, ref);
         document.dispatchEvent(new CustomEvent('vpr-word-pick', { detail: picked }));
       } }}>{match[0]}</button>);
