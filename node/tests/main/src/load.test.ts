@@ -20,26 +20,33 @@ test('payload source guard fails closed on Git errors and trusts only the exact 
   assert.ok(source.includes('[[ -z "$status" ]]'));
   assert.ok(source.includes('$commit == "$GITHUB_SHA"'));
   assert.ok(!source.includes('safe.directory="*"'));
+  assert.ok(source.includes('mkdir "$payload/fullchain"'));
+  assert.ok(source.includes('cp node/shells/fullchain/fullchain.mjs node/shells/fullchain/aiaea-development-ca.pem "$payload/fullchain/"'));
+  assert.ok(source.indexOf('mkdir "$payload/fullchain"') < source.indexOf('files={'));
 });
 
 test('publisher binds trusted source routes and main tag, refuses overwrite and verifies approved content', () => {
   const source = readFileSync(new URL('../../../../tools/publish-artifact.sh', import.meta.url), 'utf8');
   assert.ok(source.includes('GITHUB_EVENT_NAME:-} == push'));
-  assert.ok(source.includes('refs/heads/*)'));
-  assert.ok(source.includes('GITHUB_EVENT_NAME:-} == workflow_dispatch'));
-  assert.ok(source.indexOf('refs/heads/main)') < source.indexOf('refs/heads/*)'));
+  assert.ok(source.includes('refs/heads/*|refs/pull/*)'));
+  assert.ok(source.includes('GITHUB_EVENT_NAME:-} == pull_request'));
+  assert.ok(!source.includes('workflow_dispatch'));
+  assert.ok(source.indexOf('refs/heads/main)') < source.indexOf('refs/heads/*|refs/pull/*)'));
   assert.ok(source.includes('repository=raw-temp-hosted'));
   assert.ok(source.includes('repository=raw-dev-hosted'));
   assert.ok(source.includes('repository=raw-prod-hosted'));
-  assert.ok(source.includes('refs/tags/v0.1.0|refs/tags/v0.1.1|refs/tags/v0.1.2)'));
-  assert.ok(source.includes('version=${GITHUB_REF#refs/tags/v}'));
+  assert.ok(source.includes('refs/tags/*)'));
+  assert.ok(source.includes('version=${GITHUB_REF#refs/tags/}'));
+  assert.ok(source.includes('version=${version#v}'));
   assert.ok(source.includes('0.1.2-dev%2B'));
   assert.ok(source.includes('0.1.2-feature%2B'));
   const workflow = readFileSync(new URL('../../../../.github/workflows/qualify.yml', import.meta.url), 'utf8');
   const qualifier = readFileSync(new URL('../../../../tools/ci-qualify.sh', import.meta.url), 'utf8');
-  assert.ok(workflow.includes('tags: [v0.1.0, v0.1.1, v0.1.2]'));
-  assert.ok(qualifier.includes('refs/tags/v0.1.2'));
-  assert.ok(!source.includes('refs/tags/*)'));
+  assert.ok(workflow.includes("tags: ['**']"));
+  assert.ok(workflow.includes('pull_request:'));
+  assert.ok(workflow.includes('image: darthjurassic/sdk:0.2.1'));
+  assert.ok(!qualifier.includes('nodejs.org/dist'));
+  assert.ok(!qualifier.includes('playwright install'));
   assert.ok(source.includes('rev-parse refs/remotes/origin/main'));
   assert.ok(source.includes("manifest['contentProfile']=='authored-eight'"));
   assert.ok(source.includes('[[ $status == 404 ]]'));
@@ -58,9 +65,9 @@ test('admission accepts a complete item and enforces exact UTF-8 prompt boundary
   }
 });
 
-test('publisher refuses unknown tags and manual tag publication before any artifact/network action', () => {
+test('publisher refuses unsupported refs and manual publication before artifact/network action', () => {
   const script = fileURLToPath(new URL('../../../../tools/publish-artifact.sh', import.meta.url));
-  for (const [ref, event] of [['refs/tags/v0.1.3', 'push'], ['refs/tags/v0.1.2', 'workflow_dispatch'], ['refs/tags/v0.1.1', 'workflow_dispatch'], ['refs/tags/v0.1.0', 'workflow_dispatch']]) {
+  for (const [ref, event] of [['refs/other/unselected', 'push'], ['refs/tags/v0.1.3', 'workflow_dispatch'], ['refs/tags/v0.1.2', 'workflow_dispatch']]) {
     const result = spawnSync('bash', [script, '/nonexistent-unpublished-archive'], { encoding: 'utf8', env: {
       PATH: process.env.PATH, GITHUB_REPOSITORY: 'aiaea-com/VprTrainer', GITHUB_REF: ref, GITHUB_EVENT_NAME: event,
     } });

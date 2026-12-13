@@ -20,6 +20,19 @@ All work is memory-only and disappears on refresh.
 
 ## Local development
 
+### Current planned iteration: unchanged topology, backend validation
+
+Plan0039 retains the existing .NET/resource/Minimal API backend and React frontend.
+The frontend collects and retains pupil work, tracks input completeness and renders
+returned read-only results; the backend validates answers, calculates points/marks
+and produces diagnostic/report data. No frontend correctness processor or delivered
+answer keys are selected. Attempt timing/countdown/overdue/confirmation branching
+stay frontend; no server timing/attempt store is selected. Exact evaluation request/
+projection/retry still requires C/D reconciliation; this is not implemented grading yet.
+ETags remain the full Git commit SHA, with existing startup/API-response observation
+and guarded reload behavior. Earlier frontend-only/static packaging was a superseded
+design direction, not a source or runtime change.
+
 ### Product UI language
 
 The entire application-owned user interface defaults to Russian: navigation,
@@ -60,7 +73,8 @@ mobile/rotation-hint behavior; it is not yet implemented or browser-qualified.
 
 ### Commands
 
-Use .NETSDK10.0.401, Node26.13.1 and pnpm12.23.0. From `dotnet/`:
+Use the qualified SDK job image (`darthjurassic/sdk:0.2.1`), inheriting
+.NETSDK10.0.404, Node26.14.0 and pnpm12.26.0. From `dotnet/`:
 
 ```bash
 dotnet restore VprTrainer.slnx --locked-mode
@@ -90,12 +104,12 @@ Development-only `?fixture=word-selection` retains the isolated first-module fix
 ```bash
 pnpm test
 pnpm build
-pnpm --filter @vprtrainer/main-e2e exec playwright install chromium --only-shell
 pnpm test:e2e
 ```
 
 Browser tests start their own API/Vite servers and refuse an occupied port. No
-browser/server state is persisted. Markdown disables raw HTML, active links and
+browser/server state is persisted. CI uses the SDK's browser installation rather
+than reinstalling Node/Chromium. Markdown disables raw HTML, active links and
 remote images; only bounded inline PNG diagrams are allowed.
 
 Desktop qualification uses Chromium; mobile targets Android Chrome/Edge with
@@ -136,24 +150,31 @@ Old hashed assets are not retained across deployments by these headers alone.
 
 After clean source publication and the locked build/tests, run
 `bash tools/publish-payload.sh` from the repository root. It creates an isolated
-API+resources+SPA payload under ignored `bin/payloads/`, with clean source SHA,
+API+resources+SPA+TLS-worker payload under ignored `bin/payloads/`, with clean source SHA,
 lock/corpus/file hashes, a deterministic archive and SHA256 sidecar. Serve it with
 `dotnet VprTrainer.Api.dll` from its directory: the API then serves the SPA itself.
 This is a framework-dependent .NET10 payload, not a self-contained image.
 
-Trusted main/Plan0037 CI runs on the existing `aiaea` ARC pool in the pinned Aiaea
-workspace container. It uses Aiaea Nexus dev dependency feeds, frozen/locked
-restores, checksum-pinned Node, unit/API/browser checks and a GitHub qualification
-artifact containing only the approved publication payload. Credentials are private temporary
-files removed at job exit. The authored profile/export is tested with the actual
-production reader/API, admitting all eight tests and rejecting `demo`. Trusted
-Plan0037 pushes publish source-SHA-named Temp archives, main pushes Dev, and only
-the explicitly selected main-commit tags `v0.1.0`, `v0.1.1` and `v0.1.2` may publish Prod
-(next patch selected here: `v0.1.2`). Publication refuses occupied
+Trusted CI runs on the existing `aiaea` ARC pool in the qualified SDK container.
+It uses inherited tools, frozen/locked restores and unit/API/browser checks.
+Tags read released Prod dependency feeds; other builds read Dev, never Temp
+dependencies. Credentials are private temporary files removed at job exit.
+The authored profile/export is tested with the actual production reader/API,
+admitting all eight tests and rejecting `demo`. Branch/PR builds publish
+source-SHA-named Temp archives, main publishes Dev, and main-commit tags publish
+Prod (the optional `v` prefix is removed from the version). Publication refuses occupied
 destinations, performs one PUT and verifies readback; no overwrite/retry. No local
 Prod upload, account/permission change, Kubernetes secret, image build or automatic
-website deployment is part of this workflow. Runtime init separately checks
-source/file/archive hashes and the exact eight-test publication profile.
+website deployment is part of this workflow.
+
+The existing dev full-chain renewal worker and public CA now live in
+`node/shells/fullchain/`, with crypto/target/token tests in `node/tests/fullchain/`.
+They ship as `fullchain/` inside the product archive; no private key is packaged.
+The separate `VprTrainer.Deployment` repository contains declarative Helm entry
+charts/shared subcharts and tiny Bash init downloads, not Python installers,
+copied JS workers or external deployment wrappers. Its main deploys dev; tags
+deploy prod. Publish the new product archive and advance its dev bindings before
+merging that chart migration: historical v0.1.2 archives do not contain this worker.
 
 `/health/live` is process liveness; `/health/ready` stays503 on any invalid corpus.
 `GET /api/tests/{id}` returns one complete JSON item with no-store. API errors do

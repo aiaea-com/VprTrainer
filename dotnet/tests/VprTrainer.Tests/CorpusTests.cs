@@ -51,6 +51,46 @@ public class CorpusTests
         });
     }
 
+    [Test]
+    public async Task SourceOnlyDirectoriesAreIgnoredWithoutAdmittingTheirContents()
+    {
+        using var copy = new CorpusCopy(Root);
+        foreach (var name in new[] { "refs", "samples" })
+        {
+            Directory.CreateDirectory(Path.Combine(copy.Path, name));
+            File.WriteAllText(Path.Combine(copy.Path, name, "tests.tsv"), "Not a runtime corpus");
+        }
+        await using var db = Db();
+        Assert.That((await new CorpusLoader().Load(copy.Path, db)).Count, Is.EqualTo(9));
+    }
+
+    [Test]
+    public async Task UnknownRootDirectoryStillFailsClosed()
+    {
+        using var copy = new CorpusCopy(Root);
+        Directory.CreateDirectory(Path.Combine(copy.Path, "unreviewed"));
+        await using var db = Db();
+        Assert.ThrowsAsync<CorpusException>(async () => await new CorpusLoader().Load(copy.Path, db));
+        Assert.That(await db.Tests.CountAsync(), Is.Zero);
+    }
+
+    [TestCase("refs")]
+    [TestCase("samples")]
+    public async Task SourceOnlyDirectoryCannotHideALink(string name)
+    {
+        using var copy = new CorpusCopy(Root);
+        // Use a separate test-owned path; never replace the preserved source directories.
+        var alias = Path.Combine(copy.Path, "linked-corpus");
+        Directory.CreateDirectory(alias);
+        File.WriteAllText(Path.Combine(alias, "tests.tsv"), "not admitted");
+        var emptyRoot = Path.Combine(copy.Path, "link-root");
+        Directory.CreateDirectory(emptyRoot);
+        Directory.CreateSymbolicLink(Path.Combine(emptyRoot, name), alias);
+        await using var db = Db();
+        Assert.ThrowsAsync<CorpusException>(async () => await new CorpusLoader().Load(emptyRoot, db));
+        Assert.That(await db.Tests.CountAsync(), Is.Zero);
+    }
+
     [TestCase("rainbow",16)]
     [TestCase("fog",16)]
     [TestCase("snow",16)]
