@@ -43,6 +43,8 @@ public sealed class CorpusLoader
         {
             TsvPlus.NoLink(entry);
             string name = Path.GetFileName(entry);
+            // Authoring/reference material is never part of the admitted runtime corpus.
+            if (Directory.Exists(entry) && name is "refs" or "samples") continue;
             if (Directory.Exists(entry) ? !tables.Contains(name) : name != "README.md" && !tables.Any(t => name == t + ".tsv"))
                 throw new CorpusException("Unknown resource entry");
         }

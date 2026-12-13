@@ -1,0 +1,30 @@
+{
+  "id": "task-11",
+  "number": 11,
+  "context": "context-1.md",
+  "sections": [
+    "Выпиши из 9-го предложения все глаголы в той форме, в которой они употреблены в предложении.",
+    {
+      "type": "selection",
+      "validation": {
+        "value": ["drops", "slides"]
+      },
+      "options": {
+        "when": "Когда",
+        "lizard": "ящерка",
+        "drops": "отбрасывает",
+        "tail": "хвост",
+        "she": "она",
+        "immediately": "сразу",
+        "slides": "скатывается",
+        "on": "на",
+        "several": "несколько",
+        "positions": "позиций",
+        "down": "вниз",
+        "among": "среди",
+        "other": "других",
+        "lizards": "ящериц"
+      }
+    }
+  ]
+}

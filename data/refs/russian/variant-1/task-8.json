@@ -1,0 +1,29 @@
+{
+  "id": "task-8",
+  "number": 8,
+  "context": "context-1.md",
+  "sections": [
+    "В 17-м предложении найди слово, состав которого соответствует схеме:",
+    {
+      "type": "ru-word",
+      "parts": [
+        {
+          "type": "root"
+        },
+        {
+          "type": "suffix"
+        },
+        {
+          "type": "ending"
+        }
+      ]
+    },
+    "Выпиши это слово, обозначь его части.",
+    {
+      "type": "text-input",
+      "validation": {
+        "value": ["ящерица"]
+      }
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "task-7",
+  "number": 7,
+  "context": "../../../refs/russian/variant-1/context-1.md",
+  "sections": [
+    "Замени слово «блестящий» из 14-го предложения близким по значению словом.",
+    {
+      "type": "selection",
+      "validation": {
+        "value": "successful"
+      },
+      "prefix": "Блестящий —",
+      "options": {
+        "shining": "сверкающий",
+        "successful": "удачный"
+      }
+    }
+  ]
+}

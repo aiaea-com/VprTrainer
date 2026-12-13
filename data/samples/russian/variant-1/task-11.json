@@ -1,0 +1,12 @@
+{
+  "id": "task-11",
+  "number": 11,
+  "context": "../../../refs/russian/variant-1/context-1.md",
+  "sections": [
+    "Выпиши из 9-го предложения все глаголы в той форме, в которой они употреблены в предложении.",
+    {
+      "type": "string-collection",
+      "validation": ["отбрасывает", "скатывается"]
+    }
+  ]
+}
