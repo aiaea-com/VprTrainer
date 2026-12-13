@@ -1,0 +1,106 @@
+{
+  "id": "q1",
+  "number": 1,
+  "sections": [
+    "Поставь ударение в каждом слове.",
+    {
+      "type": "ru-word",
+      "text": "вода",
+      "validation": {
+        "accent": 4
+      }
+    },
+    {
+      "type": "ru-word",
+      "text": "земля",
+      "validation": {
+        "accent": 5
+      }
+    },
+    {
+      "type": "ru-word",
+      "text": "дорога",
+      "validation": {
+        "accent": 4
+      }
+    },
+    {
+      "type": "ru-word",
+      "text": "молоко",
+      "validation": {
+        "accent": 6
+      }
+    }
+  ],
+  "scoring": {
+    "maximum": "1",
+    "thresholds": [
+      {
+        "at": "0.7",
+        "points": "0.5"
+      },
+      {
+        "at": "0.9",
+        "points": "1"
+      }
+    ],
+    "checks": [
+      {
+        "path": [
+          1,
+          "accent"
+        ],
+        "maximum": "1",
+        "awards": [
+          {
+            "when": "matched",
+            "credit": "1"
+          }
+        ],
+        "otherwise": "Ударение поставлено неверно."
+      },
+      {
+        "path": [
+          2,
+          "accent"
+        ],
+        "maximum": "1",
+        "awards": [
+          {
+            "when": "matched",
+            "credit": "1"
+          }
+        ],
+        "otherwise": "Ударение поставлено неверно."
+      },
+      {
+        "path": [
+          3,
+          "accent"
+        ],
+        "maximum": "1",
+        "awards": [
+          {
+            "when": "matched",
+            "credit": "1"
+          }
+        ],
+        "otherwise": "Ударение поставлено неверно."
+      },
+      {
+        "path": [
+          4,
+          "accent"
+        ],
+        "maximum": "1",
+        "awards": [
+          {
+            "when": "matched",
+            "credit": "1"
+          }
+        ],
+        "otherwise": "Ударение поставлено неверно."
+      }
+    ]
+  }
+}

@@ -1,0 +1,175 @@
+{
+  "id": "q10",
+  "number": 10,
+  "sections": [
+    "Выпиши из предложения (14) все сочетания прилагательного с существительным. Слова пиши в порядке «прилагательное существительное».",
+    {
+      "type": "string-collection",
+      "label": "Словосочетания",
+      "validation": [
+        "Сильные потоки",
+        "воздушные потоки"
+      ]
+    },
+    "Разбери одно из выписанных прилагательных на выбор.",
+    {
+      "type": "multipart",
+      "parts": [
+        {
+          "key": "word",
+          "type": "word",
+          "label": "Выбранное слово",
+          "validation": [
+            "Сильные",
+            "воздушные"
+          ]
+        },
+        {
+          "key": "gender",
+          "type": "selection",
+          "label": "Род",
+          "options": {
+            "masculine": "мужской",
+            "feminine": "женский",
+            "neuter": "средний",
+            "none": "не определяется во множественном числе"
+          }
+        },
+        {
+          "key": "number",
+          "type": "selection",
+          "label": "Число",
+          "options": {
+            "singular": "единственное",
+            "plural": "множественное"
+          }
+        },
+        {
+          "key": "case",
+          "type": "selection",
+          "label": "Падеж",
+          "options": {
+            "nominative": "именительный",
+            "genitive": "родительный",
+            "dative": "дательный",
+            "accusative": "винительный",
+            "instrumental": "творительный",
+            "prepositional": "предложный"
+          }
+        }
+      ],
+      "validation": [
+        {
+          "when": {
+            "word": "Сильные"
+          },
+          "then": {
+            "gender": "none",
+            "number": "plural",
+            "case": "nominative"
+          }
+        },
+        {
+          "when": {
+            "word": "воздушные"
+          },
+          "then": {
+            "gender": "none",
+            "number": "plural",
+            "case": "nominative"
+          }
+        }
+      ]
+    }
+  ],
+  "scoring": {
+    "maximum": "1",
+    "thresholds": [
+      {
+        "at": "0.7",
+        "points": "0.5"
+      },
+      {
+        "at": "0.9",
+        "points": "1"
+      }
+    ],
+    "checks": [
+      {
+        "path": [
+          1,
+          "value"
+        ],
+        "maximum": "1",
+        "awards": [
+          {
+            "when": "matched",
+            "credit": "1"
+          }
+        ],
+        "otherwise": "Нужно выписать все сочетания прилагательного с существительным в указанном порядке."
+      },
+      {
+        "path": [
+          3,
+          "word",
+          "value"
+        ],
+        "maximum": "1",
+        "awards": [
+          {
+            "when": "matched",
+            "credit": "1"
+          }
+        ],
+        "otherwise": "Слово не входит в указанный набор для разбора."
+      },
+      {
+        "path": [
+          3,
+          "gender",
+          "value"
+        ],
+        "maximum": "1",
+        "awards": [
+          {
+            "when": "matched",
+            "credit": "1"
+          }
+        ],
+        "otherwise": "Неверно указан род выбранного слова."
+      },
+      {
+        "path": [
+          3,
+          "number",
+          "value"
+        ],
+        "maximum": "1",
+        "awards": [
+          {
+            "when": "matched",
+            "credit": "1"
+          }
+        ],
+        "otherwise": "Неверно указано число выбранного слова."
+      },
+      {
+        "path": [
+          3,
+          "case",
+          "value"
+        ],
+        "maximum": "1",
+        "awards": [
+          {
+            "when": "matched",
+            "credit": "1"
+          }
+        ],
+        "otherwise": "Неверно указан падеж выбранного слова."
+      }
+    ]
+  },
+  "context": "reading"
+}

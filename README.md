@@ -7,28 +7,33 @@ ARC registrations are separate and unchanged by this application.
 
 Publication content is the stakeholder-approved **eight authored passages**, not
 official VPR papers: rainbow, fog, snow, wind, ice, rain, road and gas. Each has
-eight practice questions using the existing seven editors. Approved15–16sentence
+twelve section-based practice tasks. Approved15–16sentence
 lengths and three paragraphs are preserved as-is; reference plans/answer keys
 are not published. The original `demo` remains a source-only regression fixture
-and is excluded from release resources. There is no login, grading, answer submission or saved pupil work.
+and is excluded from release resources. Assessment is server-side and finish-only;
+there is no login, saved attempt or saved pupil work.
 All work is memory-only and disappears on refresh.
 
 - `data/`: six TSV+ tables with Markdown/JSON sidecars, validated before readiness.
 - `dotnet/`: .NET10 Minimal API, owned resource reader and EF InMemory corpus/tests.
-- `node/`: pnpm React/MobX workspace, seven editor kinds and browser tests.
+- `node/`: pnpm React/MobX workspace, section presenters, legacy fixture editors and browser tests.
 - Deployment belongs to the separate `aiaea-com/VprTrainer.Deployment` repository.
 
 ## Local development
 
-### Current planned iteration: unchanged topology, backend validation
+### Plan0039 implementation: unchanged topology, backend validation
 
 Plan0039 retains the existing .NET/resource/Minimal API backend and React frontend.
 The frontend collects and retains pupil work, tracks input completeness and renders
 returned read-only results; the backend validates answers, calculates points/marks
 and produces diagnostic/report data. No frontend correctness processor or delivered
 answer keys are selected. Attempt timing/countdown/overdue/confirmation branching
-stay frontend; no server timing/attempt store is selected. Exact evaluation request/
-projection/retry still requires C/D reconciliation; this is not implemented grading yet.
+stay frontend; no server timing/attempt store is selected. GET returns schema2
+presentation plus an opaque private-definition revision. POST
+`/api/tests/{id}/evaluate` accepts a closed revision-bound snapshot, capped at256KiB
+even without Content-Length, and returns semantic results without expected answers.
+HTTP409never automatically replays work against changed definitions. Failed checks
+retain the same immutable snapshot for an explicit retry.
 ETags remain the full Git commit SHA, with existing startup/API-response observation
 and guarded reload behavior. Earlier frontend-only/static packaging was a superseded
 design direction, not a source or runtime change.
@@ -38,12 +43,12 @@ design direction, not a source or runtime change.
 The entire application-owned user interface defaults to Russian: navigation,
 controls, timer/status text, confirmation, reports, validation/error/empty messages
 and accessibility labels. Internal code/API identifiers need not be translated.
-This is a product requirement; it does not claim that the planned timed finish
-page or final-assessment flow is already implemented.
+The timed finish/report flow is implemented in source; deployment and stakeholder
+acceptance remain separate from local source qualification.
 
-### Planned assessment policy
+### Assessment policy
 
-The selected refactor adds full/fractional/zero validation credit, specific Russian
+The backend supports full/fractional/zero validation credit, specific Russian
 explanations for submaximum credit, and task threshold awards with explicit maxima.
 The variant mark uses summed awarded task points divided by summed task maxima:
 95%/80%/65%/50% give5/4/3/2, below50% gives1. Do not round into a higher band.
@@ -53,9 +58,9 @@ answers are read-only. Use the same palette for task results and section answers
 full/no explanations green, full awarded credit with underlying deductions and
 explanations light green, at least50%but below100%yellow, below50%including partial/
 wrong/unanswered red. Explanation text is always red, irrespective of answer color.
-These are target requirements, not capabilities of the earlier delivered baseline.
+These are capabilities of the new source, not of the earlier deployed baseline.
 
-### Planned writing, surfaces and mobile layout
+### Writing, surfaces and mobile layout
 
 Keep writing roles independent of status backgrounds. Pupil textual answers,
 including text inputs and selection options, use dark-blue italic. Teacher marks,
@@ -68,8 +73,9 @@ the green/light-green/yellow/red **backgrounds** above, without replacing ink co
 On mobile, arrange text/work/tools horizontally when current screen width exceeds
 height and vertically when width is less than height. Use screen proportions, not
 keyboard-resized window/viewport proportions, and show no advice to rotate. Preserve
-work through rotation/reflow. This target supersedes the earlier horizontal-only
-mobile/rotation-hint behavior; it is not yet implemented or browser-qualified.
+work through rotation/reflow. Width equal to height remains horizontal. The
+screen-derived implementation supersedes the earlier horizontal-only mobile/
+rotation-hint behavior; it never chooses direction from keyboard-resized viewport.
 
 ### Commands
 

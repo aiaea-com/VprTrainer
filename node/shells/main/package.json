@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": { "./api": "./src/api/complete-test.ts", "./state": "./src/state/TestStore.ts" },
+  "exports": { "./api": "./src/api/complete-test.ts", "./state": "./src/state/TestStore.ts", "./sections-api": "./src/api/section-test.ts", "./screen-layout": "./src/screen-layout.ts" },
   "scripts": { "dev": "vite --host 127.0.0.1", "build": "vite build" },
   "dependencies": {
     "@react-navigation/routers": "7.6.6",

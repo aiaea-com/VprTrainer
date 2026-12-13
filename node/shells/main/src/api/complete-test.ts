@@ -1,4 +1,5 @@
-import type { CompleteTest } from '@vprtrainer/task-contracts';
+import type { CompleteTest, SectionTest } from '@vprtrainer/task-contracts';
+import { admitSectionTest } from './section-test.ts';
 import { fetchApi } from './transport.ts';
 
 const encoder = new TextEncoder();
@@ -102,6 +103,10 @@ export function admitTest(value: unknown): CompleteTest {
 }
 
 export async function fetchTest(testId: string, signal: AbortSignal): Promise<CompleteTest> {
+  const result = await fetchVariant(testId, signal);
+  requireValue(result.schemaVersion === 1); return result;
+}
+export async function fetchVariant(testId: string, signal: AbortSignal): Promise<CompleteTest | SectionTest> {
   id(testId);
   const response = await fetchApi(`/api/tests/${encodeURIComponent(testId)}`, {
     signal, cache: 'no-store', credentials: 'omit', redirect: 'error', headers: { Accept: 'application/json' },
@@ -118,6 +123,7 @@ export async function fetchTest(testId: string, signal: AbortSignal): Promise<Co
   } finally { await reader.cancel(); reader.releaseLock(); }
   const bytes = new Uint8Array(size); let position = 0;
   for (const chunk of chunks) { bytes.set(chunk, position); position += chunk.length; }
-  const result = admitTest(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)));
+  const value = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+  const result = value?.schemaVersion === 2 ? admitSectionTest(value) : admitTest(value);
   requireValue(result.test.id === testId); return result;
 }

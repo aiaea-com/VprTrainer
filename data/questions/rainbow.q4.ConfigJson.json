@@ -1,0 +1,104 @@
+{
+  "id": "q4",
+  "number": 4,
+  "sections": [
+    "Выбери по одному пункту плана для каждого абзаца.",
+    {
+      "type": "selection",
+      "label": "Пункт 1",
+      "options": {
+        "choice-1": "Сказочное приключение героя",
+        "choice-2": "Как появляется радуга",
+        "choice-3": "Как устроен школьный дневник",
+        "choice-4": "Правила игры в шахматы"
+      },
+      "validation": {
+        "value": "choice-2"
+      }
+    },
+    {
+      "type": "selection",
+      "label": "Пункт 2",
+      "options": {
+        "choice-1": "Цвета радуги",
+        "choice-2": "Сказочное приключение героя",
+        "choice-3": "Как устроен школьный дневник",
+        "choice-4": "Правила игры в шахматы"
+      },
+      "validation": {
+        "value": "choice-1"
+      }
+    },
+    {
+      "type": "selection",
+      "label": "Пункт 3",
+      "options": {
+        "choice-1": "Сказочное приключение героя",
+        "choice-2": "Когда можно увидеть радугу",
+        "choice-3": "Как устроен школьный дневник",
+        "choice-4": "Правила игры в шахматы"
+      },
+      "validation": {
+        "value": "choice-2"
+      }
+    }
+  ],
+  "scoring": {
+    "maximum": "1",
+    "thresholds": [
+      {
+        "at": "0.7",
+        "points": "0.5"
+      },
+      {
+        "at": "0.9",
+        "points": "1"
+      }
+    ],
+    "checks": [
+      {
+        "path": [
+          1,
+          "value"
+        ],
+        "maximum": "1",
+        "awards": [
+          {
+            "when": "matched",
+            "credit": "1"
+          }
+        ],
+        "otherwise": "Этот пункт плана не соответствует указанному абзацу."
+      },
+      {
+        "path": [
+          2,
+          "value"
+        ],
+        "maximum": "1",
+        "awards": [
+          {
+            "when": "matched",
+            "credit": "1"
+          }
+        ],
+        "otherwise": "Этот пункт плана не соответствует указанному абзацу."
+      },
+      {
+        "path": [
+          3,
+          "value"
+        ],
+        "maximum": "1",
+        "awards": [
+          {
+            "when": "matched",
+            "credit": "1"
+          }
+        ],
+        "otherwise": "Этот пункт плана не соответствует указанному абзацу."
+      }
+    ]
+  },
+  "context": "reading"
+}

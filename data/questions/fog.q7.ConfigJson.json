@@ -1,0 +1,50 @@
+{
+  "id": "q7",
+  "number": 7,
+  "sections": [
+    "Подбери близкое по значению слово к слову «далёкие».",
+    {
+      "type": "selection",
+      "label": "Синоним",
+      "options": {
+        "choice-1": "отдалённые",
+        "choice-2": "карандаш",
+        "choice-3": "вчера",
+        "choice-4": "четыре"
+      },
+      "validation": {
+        "value": "choice-1"
+      }
+    }
+  ],
+  "scoring": {
+    "maximum": "1",
+    "thresholds": [
+      {
+        "at": "0.7",
+        "points": "0.5"
+      },
+      {
+        "at": "0.9",
+        "points": "1"
+      }
+    ],
+    "checks": [
+      {
+        "path": [
+          1,
+          "value"
+        ],
+        "maximum": "1",
+        "awards": [
+          {
+            "when": "matched",
+            "credit": "1"
+          }
+        ],
+        "otherwise": "Выбранное слово не является синонимом."
+      }
+    ]
+  },
+  "context": "reading"
+}

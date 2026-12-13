@@ -1,0 +1,241 @@
+{
+  "id": "q9",
+  "number": 9,
+  "sections": [
+    "Выпиши все имена существительные из предложения (15) в той форме, в которой они употреблены.",
+    {
+      "type": "string-collection",
+      "label": "Существительные",
+      "validation": [
+        "Человек",
+        "энергию",
+        "ветра",
+        "получения",
+        "электричества"
+      ]
+    },
+    "Разбери одно из выписанных существительных.",
+    {
+      "type": "multipart",
+      "parts": [
+        {
+          "key": "word",
+          "type": "word",
+          "label": "Выбранное слово",
+          "validation": [
+            "Человек",
+            "энергию",
+            "ветра",
+            "получения",
+            "электричества"
+          ]
+        },
+        {
+          "key": "gender",
+          "type": "selection",
+          "label": "Род",
+          "options": {
+            "masculine": "мужской",
+            "feminine": "женский",
+            "neuter": "средний",
+            "none": "не определяется во множественном числе"
+          }
+        },
+        {
+          "key": "declension",
+          "type": "selection",
+          "label": "Склонение",
+          "options": {
+            "first": "1-е",
+            "second": "2-е",
+            "third": "3-е"
+          }
+        },
+        {
+          "key": "number",
+          "type": "selection",
+          "label": "Число",
+          "options": {
+            "singular": "единственное",
+            "plural": "множественное"
+          }
+        },
+        {
+          "key": "case",
+          "type": "selection",
+          "label": "Падеж",
+          "options": {
+            "nominative": "именительный",
+            "genitive": "родительный",
+            "dative": "дательный",
+            "accusative": "винительный",
+            "instrumental": "творительный",
+            "prepositional": "предложный"
+          }
+        }
+      ],
+      "validation": [
+        {
+          "when": {
+            "word": "Человек"
+          },
+          "then": {
+            "gender": "masculine",
+            "declension": "second",
+            "number": "singular",
+            "case": "nominative"
+          }
+        },
+        {
+          "when": {
+            "word": "энергию"
+          },
+          "then": {
+            "gender": "feminine",
+            "declension": "first",
+            "number": "singular",
+            "case": "accusative"
+          }
+        },
+        {
+          "when": {
+            "word": "ветра"
+          },
+          "then": {
+            "gender": "masculine",
+            "declension": "second",
+            "number": "singular",
+            "case": "genitive"
+          }
+        },
+        {
+          "when": {
+            "word": "получения"
+          },
+          "then": {
+            "gender": "neuter",
+            "declension": "second",
+            "number": "singular",
+            "case": "genitive"
+          }
+        },
+        {
+          "when": {
+            "word": "электричества"
+          },
+          "then": {
+            "gender": "neuter",
+            "declension": "second",
+            "number": "singular",
+            "case": "genitive"
+          }
+        }
+      ]
+    }
+  ],
+  "scoring": {
+    "maximum": "1",
+    "thresholds": [
+      {
+        "at": "0.7",
+        "points": "0.5"
+      },
+      {
+        "at": "0.9",
+        "points": "1"
+      }
+    ],
+    "checks": [
+      {
+        "path": [
+          1,
+          "value"
+        ],
+        "maximum": "1",
+        "awards": [
+          {
+            "when": "matched",
+            "credit": "1"
+          }
+        ],
+        "otherwise": "В списке существительных есть лишние формы или пропущены нужные."
+      },
+      {
+        "path": [
+          3,
+          "word",
+          "value"
+        ],
+        "maximum": "1",
+        "awards": [
+          {
+            "when": "matched",
+            "credit": "1"
+          }
+        ],
+        "otherwise": "Слово не входит в указанный набор для разбора."
+      },
+      {
+        "path": [
+          3,
+          "gender",
+          "value"
+        ],
+        "maximum": "1",
+        "awards": [
+          {
+            "when": "matched",
+            "credit": "1"
+          }
+        ],
+        "otherwise": "Неверно указан род выбранного слова."
+      },
+      {
+        "path": [
+          3,
+          "declension",
+          "value"
+        ],
+        "maximum": "1",
+        "awards": [
+          {
+            "when": "matched",
+            "credit": "1"
+          }
+        ],
+        "otherwise": "Неверно указано склонение выбранного слова."
+      },
+      {
+        "path": [
+          3,
+          "number",
+          "value"
+        ],
+        "maximum": "1",
+        "awards": [
+          {
+            "when": "matched",
+            "credit": "1"
+          }
+        ],
+        "otherwise": "Неверно указано число выбранного слова."
+      },
+      {
+        "path": [
+          3,
+          "case",
+          "value"
+        ],
+        "maximum": "1",
+        "awards": [
+          {
+            "when": "matched",
+            "credit": "1"
+          }
+        ],
+        "otherwise": "Неверно указан падеж выбранного слова."
+      }
+    ]
+  },
+  "context": "reading"
+}

@@ -6,7 +6,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel(options => {
     options.Limits.MaxRequestHeadersTotalSize = 16384;
     options.Limits.MaxRequestLineSize = 4096;
-    options.Limits.MaxRequestBodySize = 1024;
+    options.Limits.MaxRequestBodySize = EvaluationEndpoint.MaximumBodyBytes;
     options.Limits.RequestHeadersTimeout = TimeSpan.FromSeconds(10);
 });
 builder.Services.AddProblemDetails();
@@ -25,6 +25,7 @@ app.Use(async (context, next) => {
 app.MapGet("/health/live", () => Results.Ok(new { status = "live" }));
 app.MapGet("/health/ready", (CorpusState state) => state.Items is null
     ? Results.Problem(statusCode:503, title:"Corpus unavailable") : Results.Ok(new { status = "ready" }));
+app.MapPost("/api/tests/{testId}/evaluate", EvaluationEndpoint.Evaluate);
 app.MapGet("/api/tests/{testId}", async (string testId, HttpContext context, CorpusState state) => {
     if (!CorpusLoader.IsId(testId) || context.Request.QueryString.HasValue)
         return Results.Problem(statusCode:400, title:"Invalid test request");
@@ -60,9 +61,13 @@ public partial class Program;
 
 public sealed class CorpusState
 {
-    IReadOnlyDictionary<string, byte[]>? items;
-    public IReadOnlyDictionary<string, byte[]>? Items => Volatile.Read(ref items);
-    public void Publish(IReadOnlyDictionary<string, byte[]> value) => Volatile.Write(ref items, value);
+    public sealed record CorpusSnapshot(IReadOnlyDictionary<string, byte[]> Items,
+        IReadOnlyDictionary<string, SectionVariant> Assessments);
+    CorpusSnapshot? snapshot;
+    public CorpusSnapshot? Snapshot => Volatile.Read(ref snapshot);
+    public IReadOnlyDictionary<string, byte[]>? Items => Snapshot?.Items;
+    public void Publish(IReadOnlyDictionary<string, byte[]> value, IReadOnlyDictionary<string, SectionVariant> assessments) =>
+        Volatile.Write(ref snapshot, new(value, assessments));
 }
 
 public sealed class CorpusStartup(IDbContextFactory<CorpusDb> factory, CorpusState state,
@@ -74,8 +79,9 @@ public sealed class CorpusStartup(IDbContextFactory<CorpusDb> factory, CorpusSta
         {
             await using var db = await factory.CreateDbContextAsync(cancellation);
             var root = config["ResourcesDirectory"] ?? Path.Combine(AppContext.BaseDirectory, "resources");
-            var items = await new CorpusLoader().Load(root, db, cancellation);
-            state.Publish(items);
+            var loader = new CorpusLoader();
+            var items = await loader.Load(root, db, cancellation);
+            state.Publish(items, loader.Assessments);
         }
         catch (Exception error) when (error is not OperationCanceledException)
         {

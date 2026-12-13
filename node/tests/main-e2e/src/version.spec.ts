@@ -26,9 +26,9 @@ for (const [kind, expected] of [['same', 'current'], ['different', 'available'],
     await expect.poll(() => checks).toBe(kind === 'different' ? 2 : 1);
     await expect(page.locator('html')).toHaveAttribute('data-spa-commit', commit);
     await expect(page.locator('html')).toHaveAttribute('data-spa-update', expected);
-    await page.getByRole('button', { name: 'Задание 3', exact: true }).click();
-    await page.getByRole('textbox', { name: 'Основная мысль текста' }).fill('Работа в странице');
-    await expect(page.getByRole('textbox', { name: 'Основная мысль текста' })).toHaveValue('Работа в странице');
+    await page.getByRole('button', { name: 'Задание 2', exact: true }).click();
+    await page.getByRole('textbox', { name: 'Слово', exact: true }).fill('Работа в странице');
+    await expect(page.getByRole('textbox', { name: 'Слово', exact: true })).toHaveValue('Работа в странице');
     expect(navigations).toBe(kind === 'different' ? 2 : 1);
     expect(checks).toBe(kind === 'different' ? 2 : 1); // task navigation adds no HEAD
   });
@@ -50,8 +50,8 @@ for (const status of [200, 503]) {
     });
     await page.goto('/workshops/ru-ru/grade4/russian/trainings/1');
     await expect(page.locator('html')).toHaveAttribute('data-spa-update', 'current');
-    await page.getByRole('button', { name: 'Задание 3', exact: true }).click();
-    await page.getByRole('textbox', { name: 'Основная мысль текста' }).fill('Несохранённая работа');
+    await page.getByRole('button', { name: 'Задание 2', exact: true }).click();
+    await page.getByRole('textbox', { name: 'Слово', exact: true }).fill('Несохранённая работа');
     mismatch = true;
     await page.getByRole('combobox', { name: 'Программа' }).selectOption('road');
     await expect.poll(() => navigations).toBe(2);
@@ -76,7 +76,7 @@ test('API missing or malformed release tags never refresh; route/task navigation
   await page.goto('/');
   await page.getByRole('link', { name: 'Откуда берётся радуга', exact: true }).click();
   await page.getByRole('button', { name: 'Задание 3', exact: true }).click();
-  await expect(page.getByRole('textbox', { name: 'Основная мысль текста' })).toBeVisible();
+  await expect(page.locator('.section-answer select').first()).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-spa-update', 'current');
   expect(heads).toBe(1); expect(navigations).toBe(1);
 });
