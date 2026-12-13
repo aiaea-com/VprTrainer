@@ -65,7 +65,7 @@ export function SectionTraining({ item }: { item: SectionTest }) {
     };
     request.current = snapshot; void evaluate(snapshot);
   }
-  const remaining = Math.max(0, Math.floor(2700 - elapsed / 1000));
+  const remaining = Math.max(0, Math.floor(2700 - Math.max(elapsed, performance.now() - start.current) / 1000));
   return <PageDrag context={dragContext}><div className="section-training">
     <div className="training-toolbar">
       <nav aria-label="Задания">{item.tasks.map(t => {
