@@ -2,7 +2,7 @@
   "id": "q10",
   "number": 10,
   "sections": [
-    "Выпиши из предложения (15) все сочетания прилагательного с существительным. Слова пиши в порядке «прилагательное существительное».",
+    "Выпиши из 15-го предложения все формы имён прилагательных с именами существительными, к которым они относятся.",
     {
       "type": "string-collection",
       "label": "Словосочетания",
@@ -12,13 +12,13 @@
         "зимнем водоёме"
       ]
     },
-    "Разбери одно из выписанных прилагательных на выбор.",
+    "Укажи число, род (если есть), падеж одной из форм имени прилагательного (на выбор).",
     {
       "type": "multipart",
       "parts": [
         {
           "key": "word",
-          "type": "word",
+          "type": "string",
           "label": "Выбранное слово",
           "validation": [
             "Правильное",
@@ -27,23 +27,23 @@
           ]
         },
         {
-          "key": "gender",
-          "type": "selection",
-          "label": "Род",
-          "options": {
-            "masculine": "мужской",
-            "feminine": "женский",
-            "neuter": "средний",
-            "none": "не определяется во множественном числе"
-          }
-        },
-        {
           "key": "number",
           "type": "selection",
           "label": "Число",
           "options": {
             "singular": "единственное",
             "plural": "множественное"
+          }
+        },
+        {
+          "key": "gender",
+          "type": "selection",
+          "label": "Род (если есть)",
+          "options": {
+            "masculine": "мужской",
+            "feminine": "женский",
+            "neuter": "средний",
+            "none": "нет"
           }
         },
         {
@@ -66,8 +66,8 @@
             "word": "Правильное"
           },
           "then": {
-            "gender": "neuter",
             "number": "singular",
+            "gender": "neuter",
             "case": "nominative"
           }
         },
@@ -76,8 +76,8 @@
             "word": "несчастного"
           },
           "then": {
-            "gender": "masculine",
             "number": "singular",
+            "gender": "masculine",
             "case": "genitive"
           }
         },
@@ -86,8 +86,8 @@
             "word": "зимнем"
           },
           "then": {
-            "gender": "masculine",
             "number": "singular",
+            "gender": "masculine",
             "case": "prepositional"
           }
         }
@@ -139,21 +139,6 @@
       {
         "path": [
           3,
-          "gender",
-          "value"
-        ],
-        "maximum": "1",
-        "awards": [
-          {
-            "when": "matched",
-            "credit": "1"
-          }
-        ],
-        "otherwise": "Неверно указан род выбранного слова."
-      },
-      {
-        "path": [
-          3,
           "number",
           "value"
         ],
@@ -165,6 +150,21 @@
           }
         ],
         "otherwise": "Неверно указано число выбранного слова."
+      },
+      {
+        "path": [
+          3,
+          "gender",
+          "value"
+        ],
+        "maximum": "1",
+        "awards": [
+          {
+            "when": "matched",
+            "credit": "1"
+          }
+        ],
+        "otherwise": "Неверно указан род выбранного слова."
       },
       {
         "path": [

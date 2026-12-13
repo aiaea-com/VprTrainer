@@ -1,14 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { SafeMarkdown } from '@vprtrainer/ui';
-import { inputPresent, pathKey, taskInputs, WORD_MIME } from '@vprtrainer/task-contracts';
-import type { AnswerPath, AnswerResult, EvaluationRequest, EvaluationResult, SectionInput, SectionTest, SectionValue, WordTaskContext } from '@vprtrainer/task-contracts';
-import { PageDrag, DraggableWords, WordGesture, decodePayload } from '@vprtrainer/word-selection';
+import { inputPresent, pathKey, taskInputs } from '@vprtrainer/task-contracts';
+import type { AnswerPath, AnswerResult, EvaluationRequest, EvaluationResult, SectionInput, SectionTest, SectionValue } from '@vprtrainer/task-contracts';
 import { evaluateTest } from './api/section-test.ts';
 
 type Work = Readonly<Record<string, Readonly<Record<string, SectionValue>>>>;
 type Phase = 'editing' | 'confirming' | 'evaluating' | 'failed' | 'finished';
 const vowels = /[аеёиоуыэюя]/iu;
-const symbols = { prefix: '⌐', root: '⌒', suffix: '∧', ending: '□' };
+const symbols = { prefix: 'M0 18V6H24', root: 'M0 22C0 2 24 2 24 22', suffix: 'M0 22L12 2L24 22', ending: 'M1 2H23V22H1Z' };
 
 export function SectionTraining({ item }: { item: SectionTest }) {
   const [active, setActive] = useState(item.tasks[0].id), [work, setWork] = useState<Work>({});
@@ -16,7 +15,8 @@ export function SectionTraining({ item }: { item: SectionTest }) {
   const [error, setError] = useState(''), [elapsed, setElapsed] = useState(0);
   const start = useRef(performance.now()), request = useRef<EvaluationRequest | undefined>(undefined);
   const inFlight = useRef<AbortController | undefined>(undefined), serial = useRef(0), mounted = useRef(true);
-  const snapshotId = useRef(crypto.randomUUID());
+  const questionArea = useRef<HTMLElement>(null), contextArea = useRef<HTMLElement>(null);
+  const contextPosition = useRef({ id: '', top: 0 });
   useEffect(() => {
     const timer = setInterval(() => setElapsed(Math.max(0, performance.now() - start.current)), 250);
     return () => { clearInterval(timer); mounted.current = false; ++serial.current; inFlight.current?.abort(); };
@@ -24,9 +24,13 @@ export function SectionTraining({ item }: { item: SectionTest }) {
   const locked = phase === 'evaluating' || phase === 'failed' || phase === 'finished';
   const task = item.tasks.find(t => t.id === active), context = item.contexts.find(c => c.id === task?.context);
   const taskResult = result?.tasks.find(t => t.id === active);
-  const dragContext: WordTaskContext = { hostVersion: 1, snapshotId: snapshotId.current, testId: item.test.id,
-    questionId: task?.id ?? '', questionTypeId: 'sections', sources: item.textSources, sourceIds: [], selectionMode: 'multiple' };
-  const renderText = locked ? undefined : (text: string) => <DraggableWords text={text} context={dragContext} preserveValue />;
+  useLayoutEffect(() => {
+    questionArea.current?.scrollTo(0, 0);
+    if (context && contextArea.current) {
+      if (contextPosition.current.id !== context.id) contextPosition.current = { id: context.id, top: 0 };
+      contextArea.current.scrollTop = contextPosition.current.top;
+    }
+  }, [active, context?.id]);
   function change(path: AnswerPath, value: SectionValue | undefined) {
     if (locked || !task || phase !== 'editing') return;
     setWork(previous => {
@@ -66,7 +70,7 @@ export function SectionTraining({ item }: { item: SectionTest }) {
     request.current = snapshot; void evaluate(snapshot);
   }
   const remaining = Math.max(0, Math.floor(2700 - Math.max(elapsed, performance.now() - start.current) / 1000));
-  return <PageDrag context={dragContext}><div className="section-training">
+  return <div className="section-training">
     <div className="training-toolbar">
       <nav aria-label="Задания">{item.tasks.map(t => {
         const assessment = result?.tasks.find(r => r.id === t.id);
@@ -97,41 +101,41 @@ export function SectionTraining({ item }: { item: SectionTest }) {
           <span className="teacher-mark">{t.earned} / {t.maximum}</span>
         </li>)}</ol></>}
     </section> : task && <div data-testid="test-layout" className={`test-layout ${context ? 'split' : 'full'}`}>
-      {context && <article className="content-area" aria-label="Контекст задания"><h2>{context.title}</h2><SafeMarkdown renderText={renderText}>{context.bodyMarkdown}</SafeMarkdown></article>}
-      <section aria-label="Задание и работа" className={taskResult ? `assessment-${taskResult.status}` : ''}>
+      {context && <article ref={contextArea} className="content-area" aria-label="Контекст задания"
+        onScroll={event => { contextPosition.current = { id: context.id, top: event.currentTarget.scrollTop }; }}>
+        <h2>{context.title}</h2><SafeMarkdown>{context.bodyMarkdown}</SafeMarkdown></article>}
+      <section ref={questionArea} aria-label="Задание и работа" className={taskResult ? `assessment-${taskResult.status}` : ''}>
         <h3>Задание {task.number}</h3>
         {task.sections.map((section, index) => {
-          if (typeof section === 'string') return <SafeMarkdown key={index} renderText={renderText}>{section}</SafeMarkdown>;
+          if (typeof section === 'string') return <SafeMarkdown key={index}>{section}</SafeMarkdown>;
           if (section.type === 'multipart') return <fieldset key={index}><legend>Разбор слова</legend>{section.parts.map(input => {
             const path: AnswerPath = [index, input.key!, input.type === 'ru-word' ? 'accent' : 'value'];
             return <Input key={input.key} input={input} path={path} value={work[task.id]?.[pathKey(path)]}
-              context={dragContext}
               disabled={locked || phase === 'confirming'} onChange={change} result={taskResult?.checks.find(c => pathKey(c.path) === pathKey(path))} />;
           })}</fieldset>;
           const path: AnswerPath = [index, section.type === 'ru-word' ? 'accent' : 'value'];
           return <Input key={index} input={section} path={path} value={work[task.id]?.[pathKey(path)]}
-            context={dragContext}
             disabled={locked || phase === 'confirming'} onChange={change} result={taskResult?.checks.find(c => pathKey(c.path) === pathKey(path))} />;
         })}
         {taskResult && <p className="teacher-mark">За задание: {taskResult.earned} из {taskResult.maximum}</p>}
       </section>
     </div>}
-  </div></PageDrag>;
+  </div>;
 }
-
-function Input({ input, path, value, disabled, onChange, result, context }: {
+function Input({ input, path, value, disabled, onChange, result }: {
   input: SectionInput; path: AnswerPath; value: SectionValue | undefined; disabled: boolean;
   onChange: (path: AnswerPath, value: SectionValue | undefined) => void; result?: AnswerResult;
-  context: WordTaskContext;
 }) {
   const label = input.label ?? input.prefix ?? `Ответ ${path[0]}`;
   let editor;
   if (input.type === 'ru-word' && input.parts) return <div aria-label="Схема состава слова" className="parts-diagram">
-    {input.parts.map((part, i) => <span key={i} data-part={part.type} style={{ flexGrow: part.length ?? 1 }}>{symbols[part.type]}</span>)}</div>;
+    {input.parts.map((part, i) => <svg key={i} data-part={part.type} viewBox="0 0 24 24" preserveAspectRatio="none" aria-hidden="true">
+      <path d={symbols[part.type]} fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+    </svg>)}</div>;
   if (input.type === 'ru-word') {
     const letters = [...new Intl.Segmenter('ru', { granularity: 'grapheme' }).segment(input.text!)].map(s => s.segment);
     editor = <div role="group" aria-label={input.text} className="letter-word">{letters.map((letter, i) => vowels.test(letter) ?
-      <button key={i} className={`letter ${value === i + 1 ? 'pupil-text' : ''}`} disabled={disabled} aria-label={`Ударение: ${input.text}, буква ${i + 1}`}
+      <button key={i} className="letter" disabled={disabled} aria-label={`Ударение: ${input.text}, буква ${i + 1}`}
         aria-pressed={value === i + 1} onClick={() => onChange(path, value === i + 1 ? undefined : i + 1)}>{letter}{value === i + 1 ? '\u0301' : ''}</button>
       : <span key={i} className="letter">{letter}</span>)}</div>;
   } else if (input.type === 'selection') {
@@ -139,49 +143,18 @@ function Input({ input, path, value, disabled, onChange, result, context }: {
     editor = <label>{label}<select className="pupil-text" aria-label={label} multiple={multiple} disabled={disabled}
       value={multiple ? Array.isArray(value) ? [...value] : [] : typeof value === 'string' ? value : ''}
       onChange={event => onChange(path, multiple ? [...event.target.selectedOptions].map(option => option.value) : event.target.value)}>
-      {!multiple && <option value="" disabled>Выберите ответ</option>}
+      {!multiple && <option value="" disabled />}
       {Object.entries(input.options!).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
     </select></label>;
-  } else editor = <WordInput label={label} value={typeof value === 'string' ? value : ''} disabled={disabled}
-    context={context} collection={input.type === 'string-collection'} onChange={value => onChange(path, value)} />;
+  } else editor = <label>{label}<input className="pupil-text" aria-label={label}
+    value={typeof value === 'string' ? value : ''} readOnly={disabled} maxLength={4096}
+    onPaste={event => event.preventDefault()} onDrop={event => event.preventDefault()}
+    onChange={event => { if (!disabled && new TextEncoder().encode(event.target.value).length <= 4096) onChange(path, event.target.value); }} /></label>;
   return <div data-testid={`answer-${pathKey(path)}`} className={`section-answer ${result ? `assessment-${result.status}` : ''}`}>
     {input.prefix && input.type !== 'selection' && <span>{input.prefix}</span>}{editor}
     {result && <div className="teacher-mark" aria-label="Результат ответа">
       {result.earned === result.maximum && <span>+ </span>}<span>{result.earned} / {result.maximum}</span>
       {result.diagnostics.map((d, i) => <p key={i}>{d.text}</p>)}
     </div>}
-  </div>;
-}
-
-function WordInput({ label, value, disabled, context, collection, onChange }: {
-  label: string; value: string; disabled: boolean; context: WordTaskContext; collection: boolean; onChange: (value: string) => void;
-}) {
-  const element = useRef<HTMLDivElement>(null), [picked, setPicked] = useState<string>();
-  const current = useRef({ disabled, value, context, collection, onChange }); current.current = { disabled, value, context, collection, onChange };
-  function place(raw: string) {
-    const state = current.current; if (state.disabled) return;
-    const ref = new WordGesture().drop(raw, state.context);
-    const word = ref && decodePayload(raw)?.value;
-    if (!word) return;
-    const next = state.collection && state.value.trim() ? `${state.value}; ${word}` : word;
-    if (new TextEncoder().encode(next).length <= 4096) state.onChange(next);
-    setPicked(undefined);
-  }
-  useEffect(() => {
-    const pick = (event: Event) => { if (!current.current.disabled) setPicked((event as CustomEvent<string>).detail); };
-    const drop = (event: Event) => place((event as CustomEvent<string>).detail);
-    const target = element.current;
-    document.addEventListener('vpr-word-pick', pick); target?.addEventListener('vpr-word-drop', drop);
-    return () => { document.removeEventListener('vpr-word-pick', pick); target?.removeEventListener('vpr-word-drop', drop); };
-  }, [context.snapshotId, context.questionId]);
-  return <div ref={element} className="drop-workspace" role="region" aria-label={label}
-    onDragOver={event => { if (!disabled && [WORD_MIME, 'application/json'].some(type => event.dataTransfer.types.includes(type))) event.preventDefault(); }}
-    onDrop={event => { event.preventDefault(); place(event.dataTransfer.getData(WORD_MIME) || event.dataTransfer.getData('application/json')); }}>
-    <label>{label}<input className="pupil-text" aria-label={label} value={value} readOnly={disabled} maxLength={4096}
-      onChange={event => { if (!disabled && new TextEncoder().encode(event.target.value).length <= 4096) onChange(event.target.value); }} /></label>
-    {value && <span className="pupil-text" data-testid="selected-word">
-      {disabled ? value : <DraggableWords text={value} context={context} preserveValue />}
-    </span>}
-    {!disabled && <button disabled={!picked} onClick={() => { if (picked) place(picked); }}>Поместить слово</button>}
   </div>;
 }

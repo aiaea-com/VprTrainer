@@ -254,8 +254,119 @@ test('duplicate collection shows light-green answer, yellow task, red missing ta
   expect(await collection.evaluate(e => getComputedStyle(e).backgroundColor)).toBe('rgb(229, 244, 217)');
   await expect(page.getByTestId('answer-[3,"word","value"]')).toHaveClass('section-answer assessment-correct');
   const before = await collection.getByRole('textbox').inputValue();
-  await collection.locator('.drop-workspace').evaluate(e => e.dispatchEvent(new CustomEvent('vpr-word-drop', {
+  await collection.getByRole('textbox').evaluate(e => e.dispatchEvent(new CustomEvent('vpr-word-drop', {
     detail: JSON.stringify({ type: 'string/word', value: 'Чужое' }),
   })));
   await expect(collection.getByRole('textbox')).toHaveValue(before);
+});
+
+test('UAT: uniform upright accent letters, no highlights, blank selections and control-only white surfaces', async ({ page }) => {
+  await page.goto('/?test=road');
+  const letters = page.locator('.letter-word').first();
+  await letters.getByRole('button').first().click();
+  const styles = await letters.locator('.letter').evaluateAll(nodes => nodes.map(e => {
+    const s = getComputedStyle(e);
+    return { color: s.color, style: s.fontStyle, background: s.backgroundColor };
+  }));
+  expect(new Set(styles.map(s => JSON.stringify(s))).size).toBe(1);
+  expect(styles[0]).toEqual({ color: 'rgb(32, 33, 36)', style: 'normal', background: 'rgba(0, 0, 0, 0)' });
+  await page.getByRole('button', { name: 'Задание 5', exact: true }).click();
+  const field = page.locator('.section-answer').first(), select = field.getByRole('combobox');
+  await expect(select).toHaveValue('');
+  await expect(select.locator('option').first()).toHaveText('');
+  expect(await field.evaluate(e => getComputedStyle(e).backgroundColor)).toBe('rgb(247, 247, 247)');
+  expect(await select.evaluate(e => getComputedStyle(e).backgroundColor)).toBe('rgb(255, 255, 255)');
+  await expect(select).toHaveAccessibleName('Вопрос');
+});
+
+test('UAT: string answers are typed only, without duplicate words or pick/paste/drop transfer', async ({ page }) => {
+  await page.goto('/?test=road');
+  await page.getByRole('button', { name: 'Задание 2', exact: true }).click();
+  const input = page.getByRole('textbox', { name: 'Слово', exact: true });
+  await input.pressSequentially('день');
+  await expect(input).toHaveValue('день');
+  const section = page.getByRole('region', { name: 'Задание и работа' });
+  await expect(section.locator('.safe-markdown')).toHaveCount(2);
+  await expect(section.locator('.safe-markdown').nth(1)).toHaveText('День был тёплым и ясным.');
+  await expect(page.locator('.word-token, [data-testid="selected-word"]')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Поместить слово' })).toHaveCount(0);
+  for (const kind of ['paste', 'drop']) {
+    const prevented = await input.evaluate((e, kind) => {
+      const event = new Event(kind, { bubbles: true, cancelable: true });
+      e.dispatchEvent(event); return event.defaultPrevented;
+    }, kind);
+    expect(prevented).toBe(true);
+  }
+  await expect(input).toHaveValue('день');
+});
+
+for (const width of [400, 1440]) {
+  test(`UAT: contiguous diagram, widened root and no decorative answer rulers at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 827 });
+    await page.goto('/?test=road');
+    await page.getByRole('button', { name: 'Задание 8', exact: true }).click();
+    const boxes = await page.locator('.parts-diagram svg').evaluateAll(nodes => nodes.map(e => {
+      const r = e.getBoundingClientRect(); return { left: r.left, right: r.right, width: r.width };
+    }));
+    expect(boxes).toHaveLength(3);
+    expect(boxes[0].width).toBeCloseTo(65.6, 0);
+    expect(boxes[1].left).toBeCloseTo(boxes[0].right, 1);
+    expect(boxes[2].left).toBeCloseTo(boxes[1].right, 1);
+    for (const number of [8, 9, 10]) {
+      await page.getByRole('button', { name: `Задание ${number}`, exact: true }).click();
+      await expect(page.locator('.section-training hr, .section-training .drop-workspace')).toHaveCount(0);
+      const borders = await page.locator('.section-training fieldset').evaluateAll(nodes => nodes.map(e => getComputedStyle(e).borderTopWidth));
+      expect(borders.every(b => b === '0px')).toBe(true);
+    }
+  });
+}
+
+for (const mobile of [false, true]) {
+  test(`UAT: independent context and question scroll, including changed context (${mobile ? 'mobile' : 'desktop'})`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: mobile ? { width: 400, height: 827 } : { width: 1000, height: 550 },
+      screen: mobile ? { width: 400, height: 827 } : { width: 1000, height: 550 }, isMobile: mobile });
+    const page = await context.newPage();
+    await page.route('**/api/tests/road', async route => {
+      const response = await route.fetch(), item = await response.json();
+      item.contexts.push({ ...item.contexts[0], id: 'other', title: 'Другой контекст' });
+      item.tasks[9].context = 'other';
+      await route.fulfill({ response, json: item });
+    });
+    await page.goto('/?test=road');
+    await page.getByRole('button', { name: 'Задание 9', exact: true }).click();
+    const reading = page.getByRole('article', { name: 'Контекст задания' }), question = page.getByRole('region', { name: 'Задание и работа' });
+    await reading.evaluate(e => { e.scrollTop = 120; });
+    await expect.poll(() => reading.evaluate(e => e.scrollTop)).toBeGreaterThan(0);
+    const top = await reading.evaluate(e => e.scrollTop);
+    await question.evaluate(e => { e.scrollTop = 100; });
+    await expect.poll(() => question.evaluate(e => e.scrollTop)).toBeGreaterThan(0);
+    await page.getByRole('button', { name: 'Задание 11', exact: true }).click();
+    expect(await reading.evaluate(e => e.scrollTop)).toBe(top);
+    expect(await question.evaluate(e => e.scrollTop)).toBe(0);
+    await page.getByRole('button', { name: 'Задание 9', exact: true }).click();
+    expect(await question.evaluate(e => e.scrollTop)).toBe(0);
+    await page.getByRole('button', { name: 'Завершение', exact: true }).click();
+    await page.getByRole('button', { name: 'Задание 9', exact: true }).click();
+    expect(await reading.evaluate(e => e.scrollTop)).toBe(top);
+    await page.getByRole('button', { name: 'Задание 10', exact: true }).click();
+    expect(await reading.evaluate(e => e.scrollTop)).toBe(0);
+    await context.close();
+  });
+}
+
+test('UAT: lowercase машина and mixed-case conditional words receive actual backend credit', async ({ request }) => {
+  const item = await (await request.get('http://127.0.0.1:5080/api/tests/road')).json();
+  const values = expectedValues(definition('road', 9));
+  for (const value of values) {
+    if (value.path.length === 2) value.value = 'машина, обзор, водитель, пешехода';
+    if (value.path[1] === 'word') value.value = 'мАшИнА';
+  }
+  const response = await request.post('http://127.0.0.1:5080/api/tests/road/evaluate', { data: {
+    schemaVersion: 2, definitionRevision: item.definitionRevision, requestId: 'uat-case',
+    answers: [{ taskId: 'q9', values }],
+  } });
+  expect(response.status()).toBe(200);
+  const task = (await response.json()).tasks[8];
+  expect(task.earned).toBe('1');
+  expect(task.checks.every((c: any) => c.earned === '1')).toBe(true);
 });

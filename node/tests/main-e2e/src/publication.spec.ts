@@ -26,7 +26,8 @@ for (const [id, title] of passages) {
     await page.locator('.section-answer select').first().selectOption({ index: 1 });
     for (const number of [5, 6, 7, 8, 9, 10, 11, 12]) {
       await page.getByRole('button', { name: `Задание ${number}`, exact: true }).click();
-      await expect(page.getByRole('article', { name: 'Контекст задания' })).toBeVisible();
+      if ([6, 12].includes(number)) await expect(page.getByRole('article', { name: 'Контекст задания' })).toHaveCount(0);
+      else await expect(page.getByRole('article', { name: 'Контекст задания' })).toBeVisible();
     }
     await page.getByRole('button', { name: 'Задание 3', exact: true }).click();
     expect(chosen).toBeTruthy();

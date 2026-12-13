@@ -115,7 +115,10 @@ public class CorpusTests
         Assert.That(System.Text.RegularExpressions.Regex.Matches(body, @"\(\d+\)").Count, Is.EqualTo(sentences));
         Assert.That(item.GetProperty("textSources").EnumerateArray().Count(s => s.GetProperty("ownerKind").GetString() == "context"), Is.EqualTo(sentences));
         Assert.That(questions.Take(2).All(q => !q.TryGetProperty("context", out _)), Is.True);
-        Assert.That(questions.Skip(2).All(q => q.GetProperty("context").GetString() == "reading"), Is.True);
+        Assert.That(questions.Where(q => new[] { 3, 4, 5, 7, 8, 9, 10, 11 }.Contains(q.GetProperty("number").GetInt32()))
+            .All(q => q.GetProperty("context").GetString() == "reading"), Is.True);
+        Assert.That(new[] { questions[5], questions[11] }.All(q => !q.TryGetProperty("context", out _)), Is.True,
+            "Local vocabulary sentence and independent situation selection do not bind an unrelated reading context");
         Assert.That(body, Does.Not.Contain("Внутренний план"));
         Assert.That(body, Does.Not.Contain("План:"));
         Assert.That(Encoding.UTF8.GetString(items[id]), Does.Not.Contain("answerKey"));

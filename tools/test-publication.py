@@ -24,6 +24,47 @@ META = json.loads((ROOT / 'tools/publication/content-provenance.json').read_text
 
 
 class Publication(unittest.TestCase):
+    def test_uat_templates_and_editorial_constraints(self):
+        review = json.loads((ROOT / 'tools/publication/uat-editorial-review.json').read_text())
+        for test_id in FILTER.IDS:
+            tasks = [json.loads((ROOT / f'data/questions/{test_id}.q{n}.ConfigJson.json').read_text()) for n in range(1, 13)]
+            evidence = review[test_id]
+            passage = ' '.join(s['text'] for s in evidence['comprehension']['evidence'])
+            words = list(dict.fromkeys(re.findall(r'[А-Яа-яЁё]+', passage)))
+            self.assertEqual([s['text'] for s in tasks[0]['sections'][1:]], sorted(words, key=lambda w: -len(w))[:4])
+            self.assertTrue(4 <= len(tasks[1]['sections'][1].split()) <= 6)
+            self.assertEqual(tasks[1]['sections'][2]['type'], 'text-input')
+            self.assertEqual(tasks[2]['sections'][0], 'Что хотел сказать автор читателю? Определи основную мысль текста.')
+            self.assertEqual(tasks[3]['sections'][0], 'Составь план текста из трёх пунктов. В ответе ты можешь использовать сочетания слов или предложения.')
+            for section in tasks[3]['sections'][1:]:
+                self.assertEqual(len(section['options']), 3)
+                self.assertEqual(set(section['options'].values()), set(evidence['comprehension']['outline']))
+                for option in section['options'].values():
+                    self.assertTrue(3 <= len(option.split()) <= 5, option)
+            self.assertEqual(tasks[4]['sections'][0], 'Выбери вопрос, который поможет определить, насколько точно твои одноклассники поняли его содержание.')
+            self.assertEqual(len(tasks[4]['sections'][1]['options']), 3)
+            for number, field in [(6, 'meaning'), (7, 'synonym')]:
+                authored = evidence['vocabulary'][field]
+                section = tasks[number - 1]['sections'][-1]
+                self.assertEqual(set(section['options'].values()), {authored[2], *(v[0] for v in authored[3])})
+                self.assertTrue(all(v[1].strip() for v in authored[3]))
+            self.assertGreaterEqual(len(tasks[8]['sections'][1]['validation']), 3)
+            self.assertGreaterEqual(len(tasks[9]['sections'][1]['validation']), 2)
+            self.assertGreaterEqual(len(tasks[10]['sections'][1]['validation']), 2)
+            grammar = evidence['grammar']
+            for word in tasks[8]['sections'][1]['validation']:
+                self.assertIn(word.lower(), grammar['nounSentence'].lower())
+            for pair in grammar['pairs']:
+                for word in pair: self.assertIn(word.lower(), grammar['adjectiveSentence'].lower())
+            for word in grammar['verbs']:
+                self.assertIn(word.lower(), grammar['verbSentence'].lower())
+            self.assertIn('Укажи род, склонение, число, падеж', tasks[8]['sections'][2])
+            self.assertIn('Укажи число, род (если есть), падеж', tasks[9]['sections'][2])
+            self.assertEqual(tasks[9]['sections'][3]['parts'][0]['type'], 'string')
+            self.assertEqual([p['key'] for p in tasks[9]['sections'][3]['parts']], ['word', 'number', 'gender', 'case'])
+            self.assertTrue(tasks[11]['sections'][0].startswith('Подумай и выбери'))
+            self.assertEqual(len(tasks[11]['sections'][1]['options']), 3)
+
     def test_twelve_template_authoring_is_reproducible_and_preserves_passage_provenance(self):
         subprocess.run([sys.executable, str(ROOT / 'tools/author-section-corpus.py'), '--check'],
                        cwd=ROOT, check=True, timeout=20, capture_output=True)

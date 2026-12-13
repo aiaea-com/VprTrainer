@@ -2,33 +2,33 @@
   "id": "q1",
   "number": 1,
   "sections": [
-    "Поставь ударение в каждом слове.",
+    "Произнеси данные ниже слова, поставь в них знак ударения над ударными гласными.",
     {
       "type": "ru-word",
-      "text": "вода",
+      "text": "превращаются",
       "validation": {
-        "accent": 4
+        "accent": 8
       }
     },
     {
       "type": "ru-word",
-      "text": "земля",
+      "text": "превращается",
       "validation": {
-        "accent": 5
+        "accent": 8
       }
     },
     {
       "type": "ru-word",
-      "text": "дорога",
+      "text": "температура",
       "validation": {
-        "accent": 4
+        "accent": 9
       }
     },
     {
       "type": "ru-word",
-      "text": "молоко",
+      "text": "соединяются",
       "validation": {
-        "accent": 6
+        "accent": 7
       }
     }
   ],

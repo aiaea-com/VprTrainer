@@ -2,16 +2,19 @@
   "id": "q9",
   "number": 9,
   "sections": [
-    "Выпиши все имена существительные из предложения (13) в той форме, в которой они употреблены.",
+    "Выпиши из 1-го предложения все имена существительные в той форме, в которой они употреблены в предложении.",
     {
       "type": "string-collection",
       "label": "Существительные",
       "validation": [
-        "специалистов",
-        "указания"
+        "квартире",
+        "доме",
+        "человек",
+        "запах",
+        "газа"
       ]
     },
-    "Разбери одно из выписанных существительных.",
+    "Укажи род, склонение, число, падеж одной из форм имени существительного (на выбор)",
     {
       "type": "multipart",
       "parts": [
@@ -20,8 +23,11 @@
           "type": "word",
           "label": "Выбранное слово",
           "validation": [
-            "специалистов",
-            "указания"
+            "квартире",
+            "доме",
+            "человек",
+            "запах",
+            "газа"
           ]
         },
         {
@@ -71,24 +77,57 @@
       "validation": [
         {
           "when": {
-            "word": "специалистов"
+            "word": "квартире"
           },
           "then": {
-            "gender": "masculine",
-            "declension": "second",
-            "number": "plural",
-            "case": "genitive"
+            "gender": "feminine",
+            "declension": "first",
+            "number": "singular",
+            "case": "prepositional"
           }
         },
         {
           "when": {
-            "word": "указания"
+            "word": "доме"
           },
           "then": {
-            "gender": "neuter",
+            "gender": "masculine",
             "declension": "second",
-            "number": "plural",
+            "number": "singular",
+            "case": "prepositional"
+          }
+        },
+        {
+          "when": {
+            "word": "человек"
+          },
+          "then": {
+            "gender": "masculine",
+            "declension": "second",
+            "number": "singular",
+            "case": "nominative"
+          }
+        },
+        {
+          "when": {
+            "word": "запах"
+          },
+          "then": {
+            "gender": "masculine",
+            "declension": "second",
+            "number": "singular",
             "case": "accusative"
+          }
+        },
+        {
+          "when": {
+            "word": "газа"
+          },
+          "then": {
+            "gender": "masculine",
+            "declension": "second",
+            "number": "singular",
+            "case": "genitive"
           }
         }
       ]
