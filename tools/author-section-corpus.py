@@ -9,7 +9,9 @@ import hashlib
 import io
 import json
 import re
+import sys
 from pathlib import Path
+sys.dont_write_bytecode = True
 from uat_authoring import REVIEW, CONTRADICTIONS
 
 ROOT = Path(__file__).resolve().parents[1]
