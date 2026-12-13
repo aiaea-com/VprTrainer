@@ -65,7 +65,7 @@ public class SectionAssessmentTests
     }
 
     [TestCase("верно", "1")]
-    [TestCase("Верно", "0")]
+    [TestCase("Верно", "1")]
     [TestCase(" верно ", "0")]
     [TestCase("неверно", "0")]
     [TestCase("", "0")]
@@ -79,9 +79,9 @@ public class SectionAssessmentTests
 
     [TestCase("обмёл", "1")]
     [TestCase("обмел", "1")]
-    [TestCase("Обмёл", "0")]
+    [TestCase("Обмёл", "1")]
     [TestCase("обмёл, обмел", "0")]
-    public void StringDoesNotSilentlyFoldCaseOrYo(string input, string expected) =>
+    public void StringIgnoresCaseButKeepsExplicitYoAlternatives(string input, string expected) =>
         Assert.That(Evaluate(Single("string", new JsonArray("обмёл", "обмел")), Answer(0, input)).Earned, Is.EqualTo(expected));
 
     [TestCase("задних   лапах; крепкий хвост", "1", 0, "present")]
@@ -89,7 +89,8 @@ public class SectionAssessmentTests
     [TestCase("крепкий хвост; задних лапах; крепкий хвост; задних лапах", "0.9", 1, "present")]
     [TestCase("крепкий хвост; крепкий хвост; лишнее", "0", 1, "present")]
     [TestCase("крепкий хвост", "0", 0, "present")]
-    [TestCase("Крепкий хвост; задних лапах", "0", 0, "present")]
+    [TestCase("Крепкий хвост; задних лапах", "1", 0, "present")]
+    [TestCase("Крепкий хвост; задних лапах; КРЕПКИЙ ХВОСТ", "0.9", 1, "present")]
     [TestCase("крепкий хвост.; задних лапах", "0", 0, "present")]
     [TestCase(",,;;. ; . . ;", "0", 0, "missing")]
     public void CollectionsAreUnorderedNormalizedSetsWithOnePostThresholdDeduction(string input, string earned, int deductions, string state)
@@ -101,6 +102,44 @@ public class SectionAssessmentTests
             Assert.That(result.Tasks[0].Checks[0].InputState, Is.EqualTo(state));
             if (earned == "0.9") Assert.That(result.Tasks[0].BaseAward, Is.EqualTo("1"));
         });
+    }
+
+    [TestCase("word")]
+    [TestCase("string")]
+    [TestCase("text-input")]
+    public void TextAnswersIgnoreCaseButNotYoOrSpelling(string kind)
+    {
+        var task = Single(kind, kind == "text-input" ? new JsonObject { ["value"] = new JsonArray("обмёл") } : new JsonArray("обмёл"));
+        Assert.That(Evaluate(task, Answer(0, "ОБМЁЛ")).Earned, Is.EqualTo("1"));
+        Assert.That(Evaluate(task, Answer(0, "обмел")).Earned, Is.EqualTo("0"));
+        Assert.That(Evaluate(task, Answer(0, "обмёлл")).Earned, Is.EqualTo("0"));
+    }
+
+    [Test]
+    public void GrammarWordIgnoresCaseButStructuralSelectionKeysDoNot()
+    {
+        var answers = new[] { Answer(1, "ЯЩЕРИЦА; ПОЛЕ; БОЯ"), Answer(3, "ЯЩЕРИЦА", "word"),
+            Answer(3, "feminine", "gender"), Answer(3, "first", "declension"),
+            Answer(3, "singular", "number"), Answer(3, "nominative", "case") };
+        Assert.That(Evaluate(Sample(9), answers).Earned, Is.EqualTo("1"));
+        Assert.Throws<SectionWorkException>(() => Evaluate(Sample(9), Answer(3, "FEMININE", "gender")));
+        var task = Sample(9);
+        var branch = task["sections"]![3]!["validation"]![0]!.DeepClone();
+        branch["when"]!["word"] = "ЯЩЕРИЦА";
+        task["sections"]![3]!["validation"]!.AsArray().Add(branch);
+        Assert.Throws<SectionDefinitionException>(() => Admit(task));
+        Assert.Throws<SectionDefinitionException>(() => Admit(Single("string-collection", new JsonArray("слово", "СЛОВО"))));
+    }
+
+    [Test]
+    public void ExplicitPartialAwardsIgnoreCaseAndRejectOverlappingCaseVariants()
+    {
+        var task = Single();
+        var awards = task["scoring"]!["checks"]![0]!["awards"]!.AsArray();
+        awards.Add(JsonNode.Parse("""{"when":{"value":"почти"},"credit":"0.9","explanation":"Уточни ответ."}"""));
+        Assert.That(Evaluate(task, Answer(0, "ПОЧТИ")).Earned, Is.EqualTo("1"));
+        awards.Add(JsonNode.Parse("""{"when":{"value":"Почти"},"credit":"0.8","explanation":"Повтор."}"""));
+        Assert.Throws<SectionDefinitionException>(() => Admit(task));
     }
 
     [TestCase(9, "ящерица", "feminine", "first", "singular", "nominative")]

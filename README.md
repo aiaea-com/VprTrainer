@@ -48,6 +48,10 @@ acceptance remain separate from local source qualification.
 
 ### Assessment policy
 
+Answer strings compare case-insensitively, including collection membership and
+duplicate detection, analysis words and their conditional grammar branches.
+Preserve entered case for review; do not equate е/ё or case-fold option keys/IDs.
+
 The backend supports full/fractional/zero validation credit, specific Russian
 explanations for submaximum credit, and task threshold awards with explicit maxima.
 The variant mark uses summed awarded task points divided by summed task maxima:
@@ -61,6 +65,21 @@ wrong/unanswered red. Explanation text is always red, irrespective of answer col
 These are capabilities of the new source, not of the earlier deployed baseline.
 
 ### Writing, surfaces and mobile layout
+
+The renewed UAT requires keyboard-only string entry: no paste/drop, word-pick
+buttons or duplicate word preview in the section trainer. Instruction and local
+sentence are separate sections. Accent letters and marks remain uniformly black,
+upright and unhighlighted. Select placeholders are blank; labels/wrappers remain
+lightest gray, only inputs/selects white before results. No decorative answer
+rules. Word-part symbols adjoin with a root arc approximately65px wide at normal
+scale. Task navigation resets only the work scroller; unchanged context retains
+its reading position, changed context starts at top.
+
+`tools/uat_authoring.py` and `tools/publication/uat-editorial-review.json` document
+text-grounded distractors, alternate word senses with valid other contexts and
+sentence/grammar evidence. Publication tests enforce exact template wording,
+plan option bounds and task9/10/11 minimums. The source-only sample/ref originals
+are retained, not rewritten to match generated mistakes.
 
 Keep writing roles independent of status backgrounds. Pupil textual answers,
 including text inputs and selection options, use dark-blue italic. Teacher marks,

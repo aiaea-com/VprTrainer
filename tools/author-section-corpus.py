@@ -8,7 +8,9 @@ import csv
 import hashlib
 import io
 import json
+import re
 from pathlib import Path
+from uat_authoring import REVIEW, CONTRADICTIONS
 
 ROOT = Path(__file__).resolve().parents[1]
 # Editorial answers below refer only to the approved authored passages.
@@ -30,7 +32,7 @@ SPECS = [
          morpheme=('маленькие', 3), noun=(6, {'туман': ('masculine', 'second', 'singular', 'nominative'),
          'рек': ('feminine', 'first', 'plural', 'genitive'), 'озёр': ('neuter', 'second', 'plural', 'genitive'),
          'болот': ('neuter', 'second', 'plural', 'genitive')}),
-         adjective=(9, {}, [('плотный', 'туман')], 'плотный', ('masculine', 'singular', 'accusative')),
+          adjective=(3, {}, [('водяной', 'пар'), ('маленькие', 'капли')], 'водяной', ('masculine', 'singular', 'nominative')),
          verbs=(3, ['образуется', 'охлаждается', 'превращается'])),
     dict(id='snow', main='Текст объясняет образование снежинок и значение снежного покрова для природы.',
          outline=['Как образуется снег', 'Форма снежинок и свойства снега', 'Как снег изменяет и защищает природу'],
@@ -51,7 +53,7 @@ SPECS = [
          'энергию': ('feminine', 'first', 'singular', 'accusative'), 'ветра': ('masculine', 'second', 'singular', 'genitive'),
          'получения': ('neuter', 'second', 'singular', 'genitive'), 'электричества': ('neuter', 'second', 'singular', 'genitive')}),
          adjective=(14, {}, [('Сильные', 'потоки'), ('воздушные', 'потоки')], 'воздушные', ('none', 'plural', 'nominative')),
-         verbs=(2, ['называют'])),
+          verbs=(10, ['бывает', 'ломает', 'повреждает'])),
     dict(id='ice', main='Выходить на лёд опасно; осторожное поведение и помощь взрослых защищают от несчастного случая.',
          outline=['Почему лёд может быть непрочным', 'Опасные места и поведение на льду', 'Как действовать при несчастном случае'],
          question='Почему нельзя бежать к берегу, если лёд треснул?',
@@ -61,7 +63,7 @@ SPECS = [
          'температуры': ('feminine', 'first', 'singular', 'genitive'), 'толщины': ('feminine', 'first', 'singular', 'genitive'),
          'условий': ('neuter', 'second', 'plural', 'genitive')}),
          adjective=(15, {}, [('Правильное', 'поведение'), ('несчастного', 'случая'), ('зимнем', 'водоёме')], 'Правильное', ('neuter', 'singular', 'nominative')),
-         verbs=(4, ['зависит'])),
+          verbs=(7, ['может', 'двигаться', 'давать', 'замерзнуть'])),
     dict(id='rain', main='Во время сильного дождя нужно соблюдать правила безопасности на улице и возле электрических проводов.',
          outline=['Опасности затопленной дороги', 'Где укрыться и как вести себя в машине', 'Осторожность возле проводов и после дождя'],
          question='Почему нельзя приближаться к проводу, лежащему на земле?',
@@ -70,7 +72,7 @@ SPECS = [
          morpheme=('скользкими', 14), noun=(2, {'количество': ('neuter', 'second', 'singular', 'nominative'),
          'воды': ('feminine', 'first', 'singular', 'genitive'), 'дорогах': ('feminine', 'first', 'plural', 'prepositional'),
          'тротуарах': ('masculine', 'second', 'plural', 'prepositional')}),
-         adjective=(16, {}, [('Простые', 'правила')], 'Простые', ('none', 'plural', 'nominative')),
+          adjective=(7, {}, [('рекламными', 'щитами'), ('строительными', 'конструкциями'), ('высокими', 'деревьями')], 'рекламными', ('none', 'plural', 'instrumental')),
          verbs=(1, ['может', 'начаться'])),
     dict(id='road', main='Пешеходу необходимо соблюдать правила и быть внимательным, чтобы безопасно пользоваться дорогами.',
          outline=['Как готовиться к переходу улицы', 'Осторожность возле машин и во время перехода', 'Заметность пешехода и ежедневное соблюдение правил'],
@@ -80,16 +82,17 @@ SPECS = [
          morpheme=('дорожного', 15), noun=(7, {'Машина': ('feminine', 'first', 'singular', 'nominative'),
          'обзор': ('masculine', 'second', 'singular', 'accusative'), 'водитель': ('masculine', 'second', 'singular', 'nominative'),
          'пешехода': ('masculine', 'second', 'singular', 'accusative')}),
-         adjective=(9, {}, [('общественного', 'транспорта')], 'общественного', ('masculine', 'singular', 'genitive')),
+          adjective=(11, {}, [('тёмное', 'время'), ('световозвращающие', 'элементы')], 'тёмное', ('neuter', 'singular', 'accusative')),
          verbs=(12, ['помогают', 'заметить'])),
     dict(id='gas', main='При запахе газа нужно избегать огня и электрических приборов, выйти в безопасное место и вызвать специалистов.',
          outline=['Что опасно при запахе газа', 'Выход из помещения и вызов аварийной службы', 'Ожидание специалистов и защита детей'],
          question='Откуда следует вызывать аварийную службу при запахе газа?',
          term='утечка', meaning='Непредусмотренный выход газа из оборудования или труб.',
          synonym=('необычный', 'непривычный'), antonym=('маленькие', 'большие'),
-         morpheme=('газовое', 12), noun=(13, {'специалистов': ('masculine', 'second', 'plural', 'genitive'),
-         'указания': ('neuter', 'second', 'plural', 'accusative')}),
-         adjective=(3, {}, [('взрывоопасную', 'смесь')], 'взрывоопасную', ('feminine', 'singular', 'accusative')),
+          morpheme=('газовое', 12), noun=(1, {'квартире': ('feminine', 'first', 'singular', 'prepositional'),
+          'доме': ('masculine', 'second', 'singular', 'prepositional'), 'человек': ('masculine', 'second', 'singular', 'nominative'),
+          'запах': ('masculine', 'second', 'singular', 'accusative'), 'газа': ('masculine', 'second', 'singular', 'genitive')}),
+          adjective=(10, {}, [('аварийную', 'службу'), ('опасной', 'концентрации')], 'аварийную', ('feminine', 'singular', 'accusative')),
          verbs=(13, ['дождаться', 'выполнять'])),
 ]
 GENDERS = dict(masculine='мужской', feminine='женский', neuter='средний', none='не определяется во множественном числе')
@@ -99,7 +102,7 @@ CASES = dict(nominative='именительный', genitive='родительн
 
 def selection(label, correct, distractors):
     # Neutral public keys and varied positions do not encode the private answer.
-    offset = hashlib.sha256((label + correct).encode()).digest()[0] % 4
+    offset = hashlib.sha256((label + correct).encode()).digest()[0] % (len(distractors) + 1)
     choices = [*distractors]
     choices.insert(offset, correct)
     options = {f'choice-{i + 1}': value for i, value in enumerate(choices)}
@@ -107,14 +110,16 @@ def selection(label, correct, distractors):
 
 
 def grammar(words, adjective=False):
-    parts = [dict(key='word', type='word', label='Выбранное слово', validation=list(words))]
-    fields = [('gender', 'Род', GENDERS)]
+    parts = [dict(key='word', type='string' if adjective else 'word', label='Выбранное слово', validation=list(words))]
+    fields = [('number', 'Число', NUMBERS), ('gender', 'Род (если есть)', {**GENDERS, 'none': 'нет'})] if adjective else [('gender', 'Род', GENDERS)]
     if not adjective:
         fields.append(('declension', 'Склонение', dict(first='1-е', second='2-е', third='3-е')))
-    fields += [('number', 'Число', NUMBERS), ('case', 'Падеж', CASES)]
+    if not adjective:
+        fields.append(('number', 'Число', NUMBERS))
+    fields.append(('case', 'Падеж', CASES))
     parts += [dict(key=key, type='selection', label=label, options=options) for key, label, options in fields]
     return dict(type='multipart', parts=parts, validation=[
-        dict(when=dict(word=word), then=dict(zip([f[0] for f in fields], values))) for word, values in words.items()])
+        dict(when=dict(word=word), then=dict(zip([f[0] for f in fields], (values[1], values[0], values[2]) if adjective else values))) for word, values in words.items()])
 
 
 def task(number, sections, context=None):
@@ -129,15 +134,15 @@ def task(number, sections, context=None):
                 1: 'Ударение поставлено неверно.',
                 2: 'Нужно выписать слово, в котором букв больше, чем звуков.',
                 3: 'Выбранная мысль не передаёт основное содержание текста.',
-                4: 'Этот пункт плана не соответствует указанному абзацу.',
-                5: 'Ответ на выбранный вопрос нельзя найти в тексте.',
+                4: 'Этот пункт не подходит на выбранное место в плане текста.',
+                5: 'Выбранный вопрос содержит утверждение, противоречащее тексту.',
                 6: 'Выбранное объяснение не передаёт значение слова в тексте.',
-                7: 'Выбранное слово не является синонимом.',
+                7: 'Выбранное слово передаёт другое значение, не подходящее к этому предложению.',
                 8: 'Слово не соответствует схеме или записано не в форме из предложения.',
                 9: 'В списке существительных есть лишние формы или пропущены нужные.',
                 10: 'Нужно выписать все сочетания прилагательного с существительным в указанном порядке.',
                 11: 'В списке глаголов есть лишние формы или пропущены нужные.',
-                12: 'Выбранное слово не является антонимом.',
+                12: 'Выбранная ситуация не показывает, как учатся на ошибках.',
             }[number]
             if len(path) == 3:
                 explanation = dict(word='Слово не входит в указанный набор для разбора.',
@@ -153,61 +158,76 @@ def task(number, sections, context=None):
 
 
 def tasks(spec):
+    review = REVIEW[spec['id']]
+    term = {'ice': 'след', 'gas': 'источник'}.get(spec['id'], review['meaning'][1])
+    term_forms = f'«{term}» («{review["meaning"][1]}»)' if term != review['meaning'][1] else f'«{term}»'
     sentence, nouns = spec['noun']
     adj_sentence, _, pairs, selected, features = spec['adjective']
     word, source = spec['morpheme']
     diagram_words = {
-        'rainbow': ['Солнечный'], 'fog': ['водяной', 'маленькие'],
-        'snow': ['Снежный', 'сильного'], 'wind': ['воздушных'],
+        'rainbow': ['Солнечный', 'движения'], 'fog': ['водяной', 'маленькие'],
+        'snow': ['Снежный', 'сильного'], 'wind': ['движение', 'воздушных'],
         'ice': ['Правильное', 'зимнем'], 'rain': ['скользкими'],
-        'road': ['дорожного'], 'gas': ['газовое'],
+        'road': ['дорожного', 'движения'], 'gas': ['газовое'],
     }[spec['id']]
     adjective_features = {
         'rainbow': {'Белый': ('masculine', 'singular', 'nominative'), 'солнечный': ('masculine', 'singular', 'nominative'),
                     'разных': ('none', 'plural', 'genitive')},
-        'fog': {'плотный': ('masculine', 'singular', 'accusative')},
+        'fog': {'водяной': ('masculine', 'singular', 'nominative'), 'маленькие': ('none', 'plural', 'accusative')},
         'snow': {'Снежный': ('masculine', 'singular', 'nominative'), 'сильного': ('neuter', 'singular', 'genitive')},
         'wind': {'Сильные': ('none', 'plural', 'nominative'), 'воздушные': ('none', 'plural', 'nominative')},
         'ice': {'Правильное': ('neuter', 'singular', 'nominative'), 'несчастного': ('masculine', 'singular', 'genitive'),
                 'зимнем': ('masculine', 'singular', 'prepositional')},
-        'rain': {'Простые': ('none', 'plural', 'nominative')},
-        'road': {'общественного': ('masculine', 'singular', 'genitive')},
-        'gas': {'взрывоопасную': ('feminine', 'singular', 'accusative')},
+        'rain': {w: ('none', 'plural', 'instrumental') for w in ['рекламными', 'строительными', 'высокими']},
+        'road': {'тёмное': ('neuter', 'singular', 'accusative'), 'световозвращающие': ('none', 'plural', 'accusative')},
+        'gas': {'аварийную': ('feminine', 'singular', 'accusative'), 'опасной': ('feminine', 'singular', 'genitive')},
     }[spec['id']]
     return [
-        task(1, ['Поставь ударение в каждом слове.', *[
-            dict(type='ru-word', text=w, validation=dict(accent=a)) for w, a in [('вода', 4), ('земля', 5), ('дорога', 4), ('молоко', 6)]]]),
-        task(2, ['Прочитай предложение: «День был тёплым». Выпиши слово, в котором букв больше, чем звуков.',
-                 dict(type='string', label='Слово', validation=['День', 'день'])]),
-        task(3, ['Выбери основную мысль текста.', selection('Основная мысль', spec['main'],
-             ['В тексте рассказывается только о любимой игре автора.', 'Текст учит решать арифметические задачи.', 'В тексте описано путешествие на другую планету.'])], 'reading'),
-        task(4, ['Выбери по одному пункту плана для каждого абзаца.', *[
-            selection(f'Пункт {i + 1}', point, ['Сказочное приключение героя', 'Как устроен школьный дневник', 'Правила игры в шахматы'])
-            for i, point in enumerate(spec['outline'])]], 'reading'),
-        task(5, ['Выбери вопрос, ответ на который можно найти в тексте.', selection('Вопрос', spec['question'],
-             ['Как зовут автора текста?', 'В каком году родился автор?', 'Какой номер у школы автора?'])], 'reading'),
-        task(6, [f'Объясни значение слова «{spec["term"]}».', selection('Значение слова', spec['meaning'],
-             ['Название настольной игры.', 'Часть школьной формы.', 'Название музыкального инструмента.'])], 'reading'),
-        task(7, [f'Подбери близкое по значению слово к слову «{spec["synonym"][0]}».', selection('Синоним', spec['synonym'][1],
-             ['карандаш', 'вчера', 'четыре'])], 'reading'),
-        task(8, [f'Найди в предложении ({source}) имя прилагательное, которое соответствует схеме состава слова.',
+        task(1, ['Произнеси данные ниже слова, поставь в них знак ударения над ударными гласными.', *[
+            dict(type='ru-word', text=w.replace('\u0301', ''), validation=dict(accent=w.index('\u0301') if '\u0301' in w else w.lower().index('ё') + 1))
+            for w in review['accents']]]),
+        task(2, ['В данном ниже предложении найди слово, в котором звуков меньше, чем букв. Выпиши это слово.',
+                 'День был тёплым и ясным.',
+                 dict(type='text-input', label='Слово', validation=dict(value=['День']))]),
+        task(3, ['Что хотел сказать автор читателю? Определи основную мысль текста.',
+                 selection('Основная мысль', spec['main'], review['main_wrong'])], 'reading'),
+        task(4, ['Составь план текста из трёх пунктов. В ответе ты можешь использовать сочетания слов или предложения.', *[
+            selection(f'Пункт {i + 1}', point, [p for p in review['outline'] if p != point])
+            for i, point in enumerate(review['outline'])]], 'reading'),
+        task(5, ['Выбери вопрос, который поможет определить, насколько точно твои одноклассники поняли его содержание.',
+                 selection('Вопрос', spec['question'], review['questions_wrong'])], 'reading'),
+        task(6, [f'Как ты понимаешь значение слова {term_forms} в данном предложении?',
+                 source_sentence(spec['id'], review['meaning'][0]),
+                 dict(selection('Значение слова', review['meaning'][2], [p[0] for p in review['meaning'][3]]),
+                      prefix=f'{term.capitalize()} — это')]),
+        task(7, [f'Замени слово «{review["synonym"][1]}» из {review["synonym"][0]}-го предложения близким по значению словом.',
+                 dict(selection('Синоним', review['synonym'][2], [p[0] for p in review['synonym'][3]]),
+                      prefix=f'{review["synonym"][1].capitalize()} —')], 'reading'),
+        task(8, [f'В {source}-м предложении найди слово, состав которого соответствует схеме:',
              dict(type='ru-word', parts=[dict(type=t) for t in ['root', 'suffix', 'ending']]),
-             'Запиши это слово в той форме, в которой оно употреблено.', dict(type='word', label='Слово по схеме', validation=diagram_words)], 'reading'),
-        task(9, [f'Выпиши все имена существительные из предложения ({sentence}) в той форме, в которой они употреблены.',
+              'Выпиши это слово.', dict(type='text-input', label='Слово по схеме', validation=dict(value=diagram_words))], 'reading'),
+        task(9, [f'Выпиши из {sentence}-го предложения все имена существительные в той форме, в которой они употреблены в предложении.',
              dict(type='string-collection', label='Существительные', validation=list(nouns)),
-             'Разбери одно из выписанных существительных.', grammar(nouns)], 'reading'),
-        task(10, [f'Выпиши из предложения ({adj_sentence}) все сочетания прилагательного с существительным. Слова пиши в порядке «прилагательное существительное».',
+              'Укажи род, склонение, число, падеж одной из форм имени существительного (на выбор)', grammar(nouns)], 'reading'),
+        task(10, [f'Выпиши из {adj_sentence}-го предложения все формы имён прилагательных с именами существительными, к которым они относятся.',
              dict(type='string-collection', label='Словосочетания', validation=[' '.join(pair) for pair in pairs]),
-             'Разбери одно из выписанных прилагательных на выбор.', grammar(adjective_features, adjective=True)], 'reading'),
-        task(11, [f'Выпиши все глаголы из предложения ({spec["verbs"][0]}) в той форме, в которой они употреблены.',
+              'Укажи число, род (если есть), падеж одной из форм имени прилагательного (на выбор).', grammar(adjective_features, adjective=True)], 'reading'),
+        task(11, [f'Выпиши из {spec["verbs"][0]}-го предложения все глаголы в той форме, в которой они употреблены в предложении.',
              dict(type='string-collection', label='Глаголы', validation=spec['verbs'][1])], 'reading'),
-        task(12, [f'Подбери противоположное по значению слово к слову «{spec["antonym"][0]}».',
-             selection('Антоним', spec['antonym'][1], ['тетрадь', 'завтра', 'девять'])], 'reading'),
+        task(12, ['Подумай и выбери, в какой жизненной ситуации уместно будет употребить выражение *На ошибках учатся.*',
+              dict(selection('Ситуация', 'Ученик разобрал ошибку в диктанте и научился писать слово правильно.',
+                             ['Друзья поздравили одноклассника с днём рождения.', 'Семья гуляла в парке в солнечный день.']),
+                   prefix='Выражение На ошибках учатся будет уместно в ситуации, когда')]),
     ]
 
 
 def read_table(name):
     return list(csv.DictReader(io.StringIO((ROOT / f'data/{name}.tsv').read_text()), delimiter='\t'))
+
+
+def source_sentence(test_id, number):
+    text = (ROOT / f'data/contexts/{test_id}.reading.BodyMarkdown.md').read_text()
+    return re.search(rf'\({number}\)\s*(.*?)(?=\s*\(\d+\)|$)', text, re.S).group(1).strip()
 
 
 def table_bytes(fields, rows):
@@ -229,8 +249,8 @@ def outputs():
         for value in authored:
             number = value['number']
             rows.append(dict(TestId=test_id, Id=value['id'], Number=number, CategoryId='language', QuestionTypeId='sections',
-                             PromptMarkdown=value['sections'][0], ShowContext=str(number > 2).lower(),
-                             ContextId='reading' if number > 2 else None, ConfigJson=None))
+                             PromptMarkdown=value['sections'][0], ShowContext=str('context' in value).lower(),
+                             ContextId=value.get('context'), ConfigJson=None))
             result[ROOT / f'data/questions/{test_id}.q{number}.ConfigJson.json'] = (json.dumps(value, ensure_ascii=False, indent=2) + '\n').encode()
         body = (ROOT / f'data/contexts/{test_id}.reading.BodyMarkdown.md').read_bytes()
         provenance.append(dict(testId=test_id, passageSha256=hashlib.sha256(body).hexdigest(), tasks=12,
@@ -244,11 +264,29 @@ def outputs():
     sources = read_table('text-sources')
     for row in sources:
         if row['TestId'] != 'demo' and row['OwnerKind'] == 'question':
-            row['Text'] = 'День был тёплым.'
+            row['Text'] = 'День был тёплым и ясным.'
     result[ROOT / 'data/text-sources.tsv'] = table_bytes(list(sources[0]), sources)
     result[ROOT / 'tools/publication/section-provenance.json'] = (json.dumps(dict(
         format='vpr-section-content/1', passages=provenance, templates=12,
         sourceOnlyPreserved=['data/refs', 'data/samples'], officialWorkbook=False), ensure_ascii=False, indent=2) + '\n').encode()
+    review = {}
+    for spec in SPECS:
+        data = REVIEW[spec['id']]
+        review[spec['id']] = dict(
+            comprehension=dict(
+                mainDistractors=data['main_wrong'], falsePremiseQuestions=data['questions_wrong'],
+                contradictions=[dict(option=option, sentence=n, text=source_sentence(spec['id'], n))
+                                for options, numbers in zip([data['main_wrong'], data['questions_wrong']], CONTRADICTIONS[spec['id']])
+                                for option, n in zip(options, numbers)],
+                evidence=[dict(number=n, text=source_sentence(spec['id'], n))
+                          for n in range(1, len(re.findall(r'\(\d+\)', (ROOT / f'data/contexts/{spec["id"]}.reading.BodyMarkdown.md').read_text())) + 1)],
+                outline=data['outline'], outlineDistractorReason='Valid point at another ordered position, not an unrelated topic.'),
+            vocabulary=dict(meaning=data['meaning'], synonym=data['synonym'],
+                            meaningContext=data['meaning_context'], synonymContext=data['synonym_context']),
+            grammar=dict(nounSentence=source_sentence(spec['id'], spec['noun'][0]), nouns=spec['noun'][1],
+                         adjectiveSentence=source_sentence(spec['id'], spec['adjective'][0]), pairs=spec['adjective'][2],
+                         verbSentence=source_sentence(spec['id'], spec['verbs'][0]), verbs=spec['verbs'][1]))
+    result[ROOT / 'tools/publication/uat-editorial-review.json'] = (json.dumps(review, ensure_ascii=False, indent=2) + '\n').encode()
     return result
 
 

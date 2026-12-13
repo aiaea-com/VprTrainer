@@ -25,7 +25,7 @@ test('landing/intermediate routes never implicitly select a test; placeholders d
   }
   await page.getByRole('navigation', { name: 'Доступные тренировки' }).getByRole('link').first().click();
   await expect(page).toHaveURL(new RegExp(first + '$'));
-  await expect(page.locator('.letter-word').first()).toHaveAttribute('aria-label', 'вода');
+  await expect(page.locator('.letter-word').first()).toHaveAttribute('aria-label', 'располагается');
   await page.getByRole('combobox', { name: 'Программа', exact: true }).selectOption('road');
   await expect(page).toHaveURL(/trainings\/7$/);
   await page.goBack(); await expect(page).toHaveURL(new RegExp(first + '$'));
@@ -37,15 +37,13 @@ test('landing/intermediate routes never implicitly select a test; placeholders d
   await expect(page.getByTestId('test-layout')).toHaveCount(0);
 });
 
-test('all context words are draggable, non-answer words accepted, cross-editor drops and simple JSON work', async ({ page }) => {
+test('approved context is plain reading and neither JSON nor cross-editor drops populate typed answers', async ({ page }) => {
   await page.goto(first);
   await page.getByRole('button', { name: 'Задание 9', exact: true }).click();
-  const article = page.getByRole('article'), workspace = page.getByRole('region', { name: 'Существительные', exact: true });
+  const article = page.getByRole('article'), workspace = page.getByRole('textbox', { name: 'Существительные', exact: true });
   const source = article.getByRole('button', { name: 'Слово:', exact: false });
-  expect(await source.count()).toBeGreaterThan(100);
+  expect(await source.count()).toBe(0);
   await expect(article.locator('.safe-markdown p')).toHaveCount(3);
-  await source.first().dragTo(workspace);
-  await expect(page.getByTestId('selected-word')).toHaveCount(1);
   // A completely independent same-document component, with no canonical source ID.
   await page.evaluate(() => {
     const button = document.createElement('button'); button.textContent = 'JSON source'; button.id = 'json-source'; button.draggable = true;
@@ -54,12 +52,13 @@ test('all context words are draggable, non-answer words accepted, cross-editor d
     document.body.append(button);
   });
   await page.locator('#json-source').dragTo(workspace);
-  await expect(workspace.getByRole('textbox')).toHaveValue(/СОЛНЕЧНЫЙ/);
-  const word = page.getByRole('region', { name: 'Выбранное слово', exact: true });
-  const selected = workspace.getByTestId('selected-word').getByRole('button').first();
-  const value = await selected.textContent();
-  await selected.dragTo(word);
-  await expect(word.getByRole('textbox')).toHaveValue(value!);
+  await expect(workspace).toHaveValue('');
+  await workspace.pressSequentially('СОЛНЕЧНЫЙ');
+  const word = page.getByRole('textbox', { name: 'Выбранное слово', exact: true });
+  await expect(page.getByTestId('selected-word')).toHaveCount(0);
+  await expect(word).toHaveValue('');
+  await word.pressSequentially('человека');
+  await expect(word).toHaveValue('человека');
 });
 
 test('retry follows the current training and returning to a landing clears the test', async ({ page }) => {
@@ -72,7 +71,7 @@ test('retry follows the current training and returning to a landing clears the t
   await expect(page.getByRole('alert')).toContainText('Тест пока недоступен');
   fail = false; await page.getByRole('button', { name: 'Повторить загрузку' }).click();
   await expect(page.getByRole('combobox', { name: 'Программа', exact: true })).toHaveValue('fog');
-  await expect(page.locator('.letter-word').first()).toHaveAttribute('aria-label', 'вода');
+  await expect(page.locator('.letter-word').first()).toHaveAttribute('aria-label', 'внимательными');
   await page.goto('/');
   await page.getByRole('navigation', { name: 'Доступные тренировки' }).getByRole('link').first().click();
   await page.goBack();
@@ -80,22 +79,26 @@ test('retry follows the current training and returning to a landing clears the t
   await expect(page.getByTestId('test-layout')).toHaveCount(0);
 });
 
-test('real touch drag overlay follows finger, drops a non-answer context word and cleans up', async ({ browser }) => {
+test('touch on approved context never starts a word drag or inserts an answer', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 850, height: 390 }, hasTouch: true, isMobile: true });
   const page = await context.newPage(); await page.goto(first.replace(/1$/, '2'));
   await page.getByRole('button', { name: 'Задание 9', exact: true }).click();
-  const source = page.getByRole('article').getByRole('button', { name: 'Слово:', exact: false }).first();
-  const value = await source.textContent(), a = await source.boundingBox();
-  const target = await page.getByRole('region', { name: 'Существительные', exact: true }).boundingBox();
+  const source = page.getByRole('article').locator('p').first();
+  const a = await source.boundingBox();
+  const input = page.getByRole('textbox', { name: 'Существительные', exact: true });
+  const target = await input.boundingBox();
   const session = await context.newCDPSession(page);
   const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) => session.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
   const x = a!.x + a!.width / 2, y = a!.y + a!.height / 2;
   await touch('touchStart', x, y); await touch('touchMove', x + 25, y);
-  await expect(page.getByTestId('drag-overlay')).toHaveText(value!);
+  await expect(page.getByTestId('drag-overlay')).toHaveCount(0);
   const tx = target!.x + target!.width / 2, ty = target!.y + 20;
   await touch('touchMove', tx, ty);
-  expect(Math.abs((await page.getByTestId('drag-overlay').boundingBox())!.x - (tx + 14))).toBeLessThan(.1);
-  await touch('touchEnd'); await expect(page.getByTestId('selected-word')).toHaveText(value!);
+  await touch('touchEnd');
+  await expect(input).toHaveValue('');
+  await input.tap();
+  await page.keyboard.type('туман');
+  await expect(input).toHaveValue('туман');
   await expect(page.getByTestId('drag-overlay')).toHaveCount(0);
   await context.close();
 });

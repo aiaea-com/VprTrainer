@@ -123,7 +123,7 @@ public static class SectionAssessment
                         predicate = condition["value"] ?? throw new SectionDefinitionException();
                         ValidateValue(leaf, predicate);
                         if (credit >= checkMaximum || ExpectedMatches(leaf, predicate) ||
-                            awards.Any(a => a.Value is not null && Same(a.Value, predicate))) throw new SectionDefinitionException();
+                             awards.Any(a => a.Value is not null && SameAnswer(leaf, a.Value, predicate))) throw new SectionDefinitionException();
                         explanation = Text(award["explanation"]);
                     }
                     awards.Add(new(predicate?.DeepClone(), credit, explanation));
@@ -198,7 +198,7 @@ public static class SectionAssessment
                 else if (!match.Present) diagnostics.Add(new("missing", "Ответ не дан"));
                 else
                 {
-                    var award = check.Awards.SingleOrDefault(a => a.Value is null ? match.Matched : Same(a.Value, value));
+                    var award = check.Awards.SingleOrDefault(a => a.Value is null ? match.Matched : SameAnswer(leaf, a.Value, value));
                     if (award is null) diagnostics.Add(new("mismatch", check.Otherwise));
                     else
                     {
@@ -289,14 +289,14 @@ public static class SectionAssessment
             if (!byKey.TryAdd(Text(part["key"]), part) || !CorpusLoader.IsId(Text(part["key"]))) throw new SectionDefinitionException();
         if (!byKey.TryGetValue("word", out var selector) || Text(selector["type"]) is not ("word" or "string")) throw new SectionDefinitionException();
         var allowed = Strings(selector["validation"]);
-        var branches = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
+        var branches = new Dictionary<string, JsonObject>(StringComparer.OrdinalIgnoreCase);
         foreach (var item in Array(section["validation"]))
         {
             var row = Object(item); Shape(row, ["when", "then"]);
             var when = Object(row["when"]); Shape(when, ["word"]);
             var word = Text(when["word"]);
             var then = Object(row["then"]);
-            if (!allowed.Contains(word, StringComparer.Ordinal) || !branches.TryAdd(word, then) ||
+            if (!allowed.Contains(word, StringComparer.OrdinalIgnoreCase) || !branches.TryAdd(word, then) ||
                 then.Count != parts.Length - 1 || then.Any(p => p.Key == "word" || !byKey.ContainsKey(p.Key))) throw new SectionDefinitionException();
         }
         if (branches.Count != allowed.Length || parts.Length < 2) throw new SectionDefinitionException();
@@ -307,7 +307,7 @@ public static class SectionAssessment
             else
             {
                 if (part.ContainsKey("validation") || Text(part["type"]) != "selection") throw new SectionDefinitionException();
-                var cases = branches.ToDictionary(p => p.Key, p => p.Value[key] ?? throw new SectionDefinitionException(), StringComparer.Ordinal);
+                var cases = branches.ToDictionary(p => p.Key, p => p.Value[key] ?? throw new SectionDefinitionException(), StringComparer.OrdinalIgnoreCase);
                 AddLeaf(part, index, key, new(index, "word", "value"), cases, leaves);
             }
         }
@@ -322,7 +322,7 @@ public static class SectionAssessment
             {
                 var normalized = strings.Select(Normalize).ToArray();
                 if (normalized.Any(s => s.All(c => c == '.' || char.IsWhiteSpace(c)) || s.Contains(',') || s.Contains(';')) ||
-                    normalized.Distinct(StringComparer.Ordinal).Count() != normalized.Length) throw new SectionDefinitionException();
+                    normalized.Distinct(StringComparer.OrdinalIgnoreCase).Count() != normalized.Length) throw new SectionDefinitionException();
             }
         }
         else ValidateValue(leaf, expected);
@@ -366,7 +366,7 @@ public static class SectionAssessment
         }
         var present = value is JsonArray array ? array.Count > 0 : leaf.Kind == "ru-word" || !string.IsNullOrWhiteSpace(TextAllowEmpty(value));
         var matches = expected is not null && (leaf.Kind is "string" or "word" or "text-input"
-            ? Strings(expected).Contains(TextAllowEmpty(value), StringComparer.Ordinal) : Same(value, expected));
+            ? Strings(expected).Contains(TextAllowEmpty(value), StringComparer.OrdinalIgnoreCase) : Same(value, expected));
         return new(present, matches, false);
     }
 
@@ -375,7 +375,7 @@ public static class SectionAssessment
 
     static (HashSet<string> Items, bool Duplicates) ParseCollection(string text)
     {
-        var items = new HashSet<string>(StringComparer.Ordinal); var duplicates = false;
+        var items = new HashSet<string>(StringComparer.OrdinalIgnoreCase); var duplicates = false;
         foreach (var segment in text.Split([',', ';']))
         {
             var normalized = Normalize(segment);
@@ -385,6 +385,9 @@ public static class SectionAssessment
         return (items, duplicates);
     }
     static string Normalize(string value) => Spaces.Replace(value.Trim(), " ");
+    static bool SameAnswer(Leaf leaf, JsonNode? left, JsonNode? right) =>
+        leaf.Kind is "string" or "word" or "text-input" or "string-collection"
+            ? string.Equals(Text(left), Text(right), StringComparison.OrdinalIgnoreCase) : Same(left, right);
     static string Status(BigInteger earned, BigInteger maximum, bool diagnostics) => earned == maximum ? diagnostics ? "attention" : "correct" :
         earned * 2 >= maximum ? "partial" : "incorrect";
     static bool Same(JsonNode? left, JsonNode? right) => left is JsonArray a && right is JsonArray b
